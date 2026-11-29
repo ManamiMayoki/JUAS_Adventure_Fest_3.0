@@ -10,6 +10,12 @@ const registrationSchema = new mongoose.Schema(
       index: true,
       trim: true,
     },
+    // Selected Individual Segment
+    selectedSegment: {
+      type: String,
+      enum: ['Treasure Hunt', 'Half Marathon (21.1K)', '10k Run'],
+      default: '10k Run',
+    },
     // 1. Personal & Contact
     fullName: {
       type: String,
@@ -65,8 +71,7 @@ const registrationSchema = new mongoose.Schema(
     // 3. Race & Kit Details
     runningCategory: {
       type: String,
-      enum: ['21.1K', '10k Run'],
-      required: true,
+      enum: ['21.1K', '10k Run', '10.5k', 'N/A'],
       default: '10k Run',
     },
     tShirtSize: {

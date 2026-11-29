@@ -4,7 +4,7 @@ import { WildernessCanvas } from '../3d/WildernessCanvas';
 import { EarlyBirdCountdown } from './EarlyBirdCountdown';
 import { useAudio } from '../../context/AudioContext';
 
-export const HeroBanner = () => {
+export const HeroBanner = ({ onOpenRegisterModal }) => {
   const { playClick, playHover, playBirdChirp, playLevelUp } = useAudio();
 
   return (
@@ -20,6 +20,20 @@ export const HeroBanner = () => {
 
       {/* Content Container */}
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
+        {/* Official Logo Showcase */}
+        <div className="flex items-center justify-center gap-3.5 mb-4">
+          <img
+            src="/logos/fest-logo.jpeg"
+            alt="Adventure Fest 3.0"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#00E5FF]/60 shadow-[0_0_20px_rgba(0,229,255,0.4)] backdrop-blur-md hover:scale-105 transition-transform"
+          />
+          <img
+            src="/logos/fest-logo2.jpeg"
+            alt="JUAS Wildlife Emblem"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#FF9E00]/60 shadow-[0_0_20px_rgba(255,158,0,0.4)] backdrop-blur-md hover:scale-105 transition-transform"
+          />
+        </div>
+
         {/* Top Tactical Tagline */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0B0F19]/80 border border-[#00E5FF]/40 backdrop-blur-md mb-4 shadow-[0_0_15px_rgba(0,229,255,0.2)]">
           <Flame className="w-4 h-4 text-[#FF9E00] animate-bounce" />
@@ -56,11 +70,15 @@ export const HeroBanner = () => {
         {/* CTA Actions */}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-4">
           <a
-            href="#register"
+            href="#register-segments"
             onMouseEnter={playHover}
-            onClick={() => {
+            onClick={(e) => {
               playLevelUp();
               playBirdChirp();
+              const el = document.getElementById('register-segments');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth' });
+              }
             }}
             className="flex items-center gap-3 px-8 py-3.5 rounded-xl font-display font-black text-sm sm:text-base text-[#0B0F19] bg-[#00E5FF] border-2 border-[#00E5FF] hover:bg-white hover:text-[#0B0F19] hover:border-white hover:shadow-[0_0_35px_rgba(0,229,255,0.85)] hover:scale-105 active:scale-95 active:translate-y-0.5 transition-all duration-150 uppercase tracking-wider group cursor-pointer"
           >

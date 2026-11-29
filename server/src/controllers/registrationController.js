@@ -14,19 +14,26 @@ const generateRegistrationCode = () => {
 /**
  * Calculate dynamic fee based on category, JU status, and early bird window
  */
-const calculateFee = (runningCategory, isJUStudent) => {
+const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmount) => {
   const isEarlyBird = new Date() <= new Date(config.earlyBirdEndDate);
   const tier = isEarlyBird ? 'early_bird' : 'regular';
 
+  if (selectedSegment === 'Treasure Hunt') {
+    const amount = customAmount && customAmount > 0 
+      ? customAmount 
+      : (isEarlyBird ? (isJUStudent === 'Yes' ? 350 : 450) : (isJUStudent === 'Yes' ? 450 : 550));
+    return { amount, tier };
+  }
+
   let amount = 999;
-  if (runningCategory === '21.1K') {
+  if (runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)') {
     if (isEarlyBird) {
       amount = isJUStudent === 'Yes' ? 1050 : 1099;
     } else {
       amount = isJUStudent === 'Yes' ? 1099 : 1299;
     }
   } else {
-    // 10k Run
+    // 10k Run / 10.5k
     if (isEarlyBird) {
       amount = isJUStudent === 'Yes' ? 899 : 999;
     } else {
@@ -40,6 +47,7 @@ const calculateFee = (runningCategory, isJUStudent) => {
 exports.createRegistration = async (req, res, next) => {
   try {
     const {
+      selectedSegment,
       fullName,
       gender,
       age,
@@ -59,6 +67,7 @@ exports.createRegistration = async (req, res, next) => {
       awareOfFitness,
       allowMediaUse,
       avatarClass,
+      amountBDT,
     } = req.body;
 
     // 1. Mandatory Agreement Verification
@@ -87,8 +96,12 @@ exports.createRegistration = async (req, res, next) => {
       });
     }
 
+    // Normalized segment and category
+    const segment = selectedSegment || (runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : '10k Run');
+    const category = runningCategory || (segment === 'Half Marathon (21.1K)' ? '21.1K' : segment === '10k Run' ? '10k Run' : 'N/A');
+
     // 4. Calculate Official Pricing
-    const { amount, tier } = calculateFee(runningCategory, isJUStudent);
+    const { amount, tier } = calculateFee(segment, category, isJUStudent, amountBDT);
 
     // 5. Unique Registration ID Generation
     let registrationId = generateRegistrationCode();
@@ -102,7 +115,8 @@ exports.createRegistration = async (req, res, next) => {
     const qrPayload = JSON.stringify({
       id: registrationId,
       name: fullName,
-      category: runningCategory,
+      segment,
+      category,
       tier,
       amount,
       status: 'RECEIVED',
@@ -113,6 +127,7 @@ exports.createRegistration = async (req, res, next) => {
     // 7. Persist to MongoDB
     const registration = await Registration.create({
       registrationId,
+      selectedSegment: segment,
       fullName: fullName.trim(),
       gender,
       age: Number(age),
@@ -122,7 +137,7 @@ exports.createRegistration = async (req, res, next) => {
       isJUStudent: isJUStudent || 'No',
       department: isJUStudent === 'Yes' ? (department || '').trim() : '',
       batch: isJUStudent === 'Yes' ? (batch || '').trim() : '',
-      runningCategory: runningCategory || '10k Run',
+      runningCategory: category,
       tShirtSize: tShirtSize || 'L',
       previousExperience: (previousExperience || '').trim(),
       paymentMethod,
@@ -140,7 +155,7 @@ exports.createRegistration = async (req, res, next) => {
       ipAddress: req.ip,
     });
 
-    // 8. Auto-send email if configured
+    // 8. Auto-send confirmation email if configured
     if (config.autoSendOnSubmit) {
       sendConfirmationEmail(registration)
         .then(async (result) => {

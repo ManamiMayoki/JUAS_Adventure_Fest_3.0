@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { HeroBanner } from './components/hero/HeroBanner';
+import { DirectSegmentCards } from './components/registration/DirectSegmentCards';
 import { CampusMascots } from './components/hero/CampusMascots';
 import { MissionBriefings } from './components/missions/MissionBriefings';
 import { RulebookModal } from './components/missions/RulebookModal';
 import { CampusMapSchedule } from './components/schedule/CampusMapSchedule';
 import { MemoriesGallery } from './components/gallery/MemoriesGallery';
+import { IndividualRegistrationModal } from './components/registration/IndividualRegistrationModal';
 import { RegistrationWizard } from './components/registration/RegistrationWizard';
 import { LeaderboardFeed } from './components/leaderboard/LeaderboardFeed';
 import { FAQSection } from './components/faq/FAQSection';
@@ -16,16 +18,29 @@ import { ParticipantLookup } from './components/dashboard/ParticipantLookup';
 export function App() {
   const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
   const [selectedRulebookSegment, setSelectedRulebookSegment] = useState(null);
+  const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [registerModalSegment, setRegisterModalSegment] = useState('10k Run');
+
+  const handleOpenRegisterModal = (segment = '10k Run') => {
+    setRegisterModalSegment(segment);
+    setIsRegisterModalOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col relative selection:bg-[#00E5FF] selection:text-[#0B0F19]">
       {/* Top Navbar */}
-      <Navbar onOpenLookupModal={() => setIsLookupModalOpen(true)} />
+      <Navbar
+        onOpenLookupModal={() => setIsLookupModalOpen(true)}
+        onOpenRegisterModal={handleOpenRegisterModal}
+      />
 
       {/* Main Content Sections */}
       <main className="flex-1">
         {/* 3D Wilderness Hero Section (Preserved Three.js Fox & Bird Splines) */}
-        <HeroBanner />
+        <HeroBanner onOpenRegisterModal={handleOpenRegisterModal} />
+
+        {/* Direct Individual Registration Segment Cards (Immediately After Hero) */}
+        <DirectSegmentCards onSelectSegment={handleOpenRegisterModal} />
 
         {/* Dual Campus Mascots: Golden Fox & Migratory Bird */}
         <CampusMascots />
@@ -61,6 +76,13 @@ export function App() {
       <ParticipantLookup
         isOpen={isLookupModalOpen}
         onClose={() => setIsLookupModalOpen(false)}
+      />
+
+      {/* Individual Direct Registration Modal */}
+      <IndividualRegistrationModal
+        isOpen={isRegisterModalOpen}
+        onClose={() => setIsRegisterModalOpen(false)}
+        initialSegment={registerModalSegment}
       />
 
       {/* Rulebook Modal */}

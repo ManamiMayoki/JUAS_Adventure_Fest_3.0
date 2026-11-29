@@ -25,6 +25,7 @@ const validate = (schema) => (req, res, next) => {
 
 const registrationSchema = z.object({
   body: z.object({
+    selectedSegment: z.enum(['Treasure Hunt', 'Half Marathon (21.1K)', '10k Run']).optional(),
     fullName: z.string().min(2, 'Full Name is required'),
     gender: z.enum(['Male', 'Female', 'Other'], {
       required_error: 'Gender is required',
@@ -38,15 +39,13 @@ const registrationSchema = z.object({
     isJUStudent: z.enum(['Yes', 'No']),
     department: z.string().optional(),
     batch: z.string().optional(),
-    runningCategory: z.enum(['21.1K', '10k Run'], {
-      required_error: 'Select 21.1K or 10k Run',
-    }),
+    runningCategory: z.enum(['21.1K', '10k Run', '10.5k', 'N/A']).optional(),
     tShirtSize: z.enum(['S', 'M', 'L', 'XL', 'XXL'], {
       required_error: 'T-Shirt Size is required',
     }),
     previousExperience: z.string().optional(),
     paymentMethod: z.enum(['বিকাশ', 'নগদ', 'ব্যাংক', 'bKash', 'Nagad', 'Bank']),
-    transactionId: z.string().min(4, 'Valid transaction ID required'),
+    transactionId: z.string().min(3, 'Valid transaction ID required'),
     senderNumber: z.string().min(11, 'Valid sender number required'),
     agreedToRules: z.boolean().refine((val) => val === true, {
       message: 'Event rules agreement is mandatory',
@@ -58,6 +57,7 @@ const registrationSchema = z.object({
       message: 'Media use agreement is mandatory',
     }),
     avatarClass: z.string().optional(),
+    amountBDT: z.number().optional(),
   }),
 });
 

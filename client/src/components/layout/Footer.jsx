@@ -10,13 +10,23 @@ export const Footer = () => {
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src="/assets/logos/fest-emblem.svg"
-                alt="Fest Emblem"
-                className="w-10 h-10 object-contain"
+                src="/logos/fest-logo.jpeg"
+                alt="Adventure Fest 3.0 Logo"
+                className="w-10 h-10 rounded-xl object-cover border border-[#00E5FF]/40 shadow-[0_0_12px_rgba(0,229,255,0.3)]"
               />
-              <span className="font-display font-black text-xl text-white">
-                ADVENTURE FEST 3.0
-              </span>
+              <img
+                src="/logos/fest-logo2.jpeg"
+                alt="JUAS Wildlife Emblem"
+                className="w-10 h-10 rounded-xl object-cover border border-[#FF9E00]/40 shadow-[0_0_12px_rgba(255,158,0,0.3)]"
+              />
+              <div>
+                <span className="font-display font-black text-lg text-white block">
+                  ADVENTURE FEST 3.0
+                </span>
+                <span className="text-[10px] font-mono text-[#00E5FF] tracking-wider uppercase block">
+                  JUAS OFFICIAL
+                </span>
+              </div>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed font-sans">
               Organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>. Dedicated to outdoor expedition, high-altitude summits, environmental conservation, and wildlife stewardship.
@@ -33,6 +43,11 @@ export const Footer = () => {
             </h4>
             <ul className="space-y-2 text-xs font-sans text-slate-300">
               <li>
+                <a href="#register-segments" className="hover:text-[#00E5FF] transition-colors font-semibold text-[#FF9E00]">
+                  Direct Segment Registration
+                </a>
+              </li>
+              <li>
                 <a href="#segments" className="hover:text-[#00E5FF] transition-colors">
                   Quests & Pricing Matrix (21.1K & 10k Run)
                 </a>
@@ -45,11 +60,6 @@ export const Footer = () => {
               <li>
                 <a href="#gallery" className="hover:text-[#00E5FF] transition-colors">
                   Memories & Legacy Gallery
-                </a>
-              </li>
-              <li>
-                <a href="#register" className="hover:text-[#00E5FF] transition-colors">
-                  Open MongoDB Registration
                 </a>
               </li>
               <li>
