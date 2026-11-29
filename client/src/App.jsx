@@ -4,57 +4,44 @@ import { HeroBanner } from './components/hero/HeroBanner';
 import { CampusMascots } from './components/hero/CampusMascots';
 import { MissionBriefings } from './components/missions/MissionBriefings';
 import { RulebookModal } from './components/missions/RulebookModal';
-import { RegistrationWizard } from './components/registration/RegistrationWizard';
 import { CampusMapSchedule } from './components/schedule/CampusMapSchedule';
+import { MemoriesGallery } from './components/gallery/MemoriesGallery';
+import { RegistrationWizard } from './components/registration/RegistrationWizard';
 import { LeaderboardFeed } from './components/leaderboard/LeaderboardFeed';
 import { FAQSection } from './components/faq/FAQSection';
 import { CampusRadar } from './components/hud/CampusRadar';
 import { Footer } from './components/layout/Footer';
-import { OrganizerLoginModal } from './components/organizer/OrganizerLoginModal';
-import { OrganizerCostPortal } from './components/organizer/OrganizerCostPortal';
 import { ParticipantLookup } from './components/dashboard/ParticipantLookup';
-import { useAuth } from './context/AuthContext';
 
 export function App() {
-  const { isOrganizer } = useAuth();
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [isCostPortalOpen, setIsCostPortalOpen] = useState(false);
   const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
   const [selectedRulebookSegment, setSelectedRulebookSegment] = useState(null);
-
-  const handleOrganizerClick = () => {
-    if (isOrganizer) {
-      setIsCostPortalOpen(true);
-    } else {
-      setIsLoginModalOpen(true);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col relative selection:bg-[#00E5FF] selection:text-[#0B0F19]">
       {/* Top Navbar */}
-      <Navbar
-        onOpenOrganizerModal={handleOrganizerClick}
-        onOpenLookupModal={() => setIsLookupModalOpen(true)}
-      />
+      <Navbar onOpenLookupModal={() => setIsLookupModalOpen(true)} />
 
       {/* Main Content Sections */}
       <main className="flex-1">
-        {/* 3D Wilderness Hero Section */}
+        {/* 3D Wilderness Hero Section (Preserved Three.js Fox & Bird Splines) */}
         <HeroBanner />
 
         {/* Dual Campus Mascots: Golden Fox & Migratory Bird */}
         <CampusMascots />
 
-        {/* Mission Briefing Cards (Segment Explorer) */}
+        {/* Mission Briefing Cards & Official Running Pricing Matrix (21.1K & 10k Run) */}
         <MissionBriefings
           onOpenRulebook={(segment) => setSelectedRulebookSegment(segment)}
         />
 
-        {/* Campus Map & Event Schedule */}
+        {/* 3-Day Campus Map & Event Schedule (28–30 Jan 2027) */}
         <CampusMapSchedule />
 
-        {/* Gamified 4-Step Registration Wizard */}
+        {/* Memories & Legacy Gallery Section (JUAS Archive + Previous Sponsors) */}
+        <MemoriesGallery />
+
+        {/* Direct MongoDB 3-Step Registration Wizard with Automated Email Confirmation */}
         <RegistrationWizard />
 
         {/* Live Leaderboard & Announcements Feed */}
@@ -70,25 +57,13 @@ export function App() {
       {/* Footer */}
       <Footer />
 
-      {/* Modals & Overlays */}
-      <OrganizerLoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => {
-          setIsLoginModalOpen(false);
-          if (isOrganizer) setIsCostPortalOpen(true);
-        }}
-      />
-
-      <OrganizerCostPortal
-        isOpen={isCostPortalOpen}
-        onClose={() => setIsCostPortalOpen(false)}
-      />
-
+      {/* Participant Lookup Modal */}
       <ParticipantLookup
         isOpen={isLookupModalOpen}
         onClose={() => setIsLookupModalOpen(false)}
       />
 
+      {/* Rulebook Modal */}
       <RulebookModal
         segment={selectedRulebookSegment}
         onClose={() => setSelectedRulebookSegment(null)}

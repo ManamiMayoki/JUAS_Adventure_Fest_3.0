@@ -1,11 +1,11 @@
 import React from 'react';
-import { Compass, Mail, Phone, MapPin, Heart, ShieldCheck, Terminal } from 'lucide-react';
+import { Mail, Phone, MapPin, Heart, ShieldCheck, Terminal, Award } from 'lucide-react';
 
 export const Footer = () => {
   return (
     <footer className="bg-[#070A12] border-t border-[#2A3655]/60 pt-16 pb-12 select-none">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-[#2A3655]/50">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-[#2A3655]/50 text-left">
           {/* Col 1: Club Info */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -18,100 +18,105 @@ export const Footer = () => {
                 ADVENTURE FEST 3.0
               </span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed font-sans">
-              Presented jointly by <strong>Jahangirnagar University Adventure Society (JUAS)</strong> and <strong>JU Science Club (JUSC)</strong>. Promoting outdoor stewardship, wildlife preservation, and tactical problem solving.
+            <p className="text-xs text-slate-300 leading-relaxed font-sans">
+              Organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>. Dedicated to outdoor expedition, high-altitude summits, environmental conservation, and wildlife stewardship.
             </p>
-            <div className="text-[11px] font-mono text-[#00E5FF]">
-              TAGLINE: Wild Campus Meets Neon Quest
+            <div className="text-[11px] font-mono text-[#FF9E00] font-bold">
+              OFFICIAL MOTTO: "Their Home, Our Responsibility"
             </div>
           </div>
 
           {/* Col 2: Navigation Links */}
           <div>
             <h4 className="text-xs font-mono font-bold text-white uppercase tracking-wider mb-4">
-              Tactical Navigation
+              Event Navigation
             </h4>
-            <ul className="space-y-2 text-xs font-sans text-slate-400">
+            <ul className="space-y-2 text-xs font-sans text-slate-300">
               <li>
                 <a href="#segments" className="hover:text-[#00E5FF] transition-colors">
-                  Quest Directory (6 Segments)
+                  Quests & Pricing Matrix (21.1K & 10k Run)
                 </a>
               </li>
               <li>
                 <a href="#schedule" className="hover:text-[#00E5FF] transition-colors">
-                  Campus Trail Map & Timeline
+                  3-Day Schedule & Venues (28–30 Jan 2027)
+                </a>
+              </li>
+              <li>
+                <a href="#gallery" className="hover:text-[#00E5FF] transition-colors">
+                  Memories & Legacy Gallery
                 </a>
               </li>
               <li>
                 <a href="#register" className="hover:text-[#00E5FF] transition-colors">
-                  Squad & Solo Registration
-                </a>
-              </li>
-              <li>
-                <a href="#leaderboard" className="hover:text-[#00E5FF] transition-colors">
-                  Live Feed & Quest Scores
+                  Open MongoDB Registration
                 </a>
               </li>
               <li>
                 <a href="#faq" className="hover:text-[#00E5FF] transition-colors">
-                  Rulebook & Emergency FAQ
+                  Participant FAQ & Rules
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Col 3: Coordinates & Contact */}
+          {/* Col 3: Coordinates & Official Contacts */}
           <div>
             <h4 className="text-xs font-mono font-bold text-white uppercase tracking-wider mb-4">
-              Basecamp Location
+              Basecamp & Contacts
             </h4>
-            <div className="space-y-2.5 text-xs text-slate-400 font-sans">
+            <div className="space-y-2.5 text-xs text-slate-300 font-sans">
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-[#FF9E00] shrink-0 mt-0.5" />
-                <span>Central Field & TSC Complex, Jahangirnagar University, Savar, Dhaka-1342</span>
+                <span>Central Shaheed Minar & Zahir Raihan Auditorium, Jahangirnagar University, Savar, Dhaka</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#00E5FF] shrink-0" />
-                <span>adventure@ju.ac.bd</span>
+                <a href="mailto:connect.juas@gmail.com" className="hover:text-[#00E5FF] transition-colors font-mono font-bold">
+                  connect.juas@gmail.com
+                </a>
               </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#FF2A85] shrink-0" />
-                <span>+880 1711-000001 (Control Room)</span>
+              <div className="flex items-start gap-2">
+                <Phone className="w-4 h-4 text-[#FF2A85] shrink-0 mt-0.5" />
+                <div className="font-mono text-[11px] space-y-0.5">
+                  <div>President: Imdadul Haque Parves (+880 1705-714078)</div>
+                  <div>General Sec: Indronil Das (+880 1315-605260)</div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Col 4: Azure Infrastructure Telemetry */}
+          {/* Col 4: Platform Architecture */}
           <div className="p-4 rounded-2xl bg-[#121829] border border-[#2A3655]">
             <div className="flex items-center gap-2 text-xs font-mono text-[#10B981] font-bold mb-2">
               <Terminal className="w-4 h-4" />
               <span>SYSTEM ARCHITECTURE</span>
             </div>
-            <div className="space-y-1.5 text-[11px] font-mono text-slate-400">
+            <div className="space-y-1.5 text-[11px] font-mono text-slate-300">
               <div className="flex justify-between">
-                <span>Infrastructure:</span>
-                <span className="text-white">Azure B2s Cluster</span>
+                <span className="text-slate-400">Database:</span>
+                <span className="text-white">MongoDB Direct (Pool 50)</span>
               </div>
               <div className="flex justify-between">
-                <span>Target Concurrency:</span>
-                <span className="text-[#00E5FF]">1,000+ Active Users</span>
+                <span className="text-slate-400">Cache / Limit:</span>
+                <span className="text-[#FF9E00]">Redis Distributed</span>
               </div>
               <div className="flex justify-between">
-                <span>Cache Engine:</span>
-                <span className="text-[#FF9E00]">Redis In-Memory</span>
+                <span className="text-slate-400">Capacity:</span>
+                <span className="text-[#00E5FF]">1,000+ Concurrent Users</span>
               </div>
               <div className="flex justify-between">
-                <span>Database:</span>
-                <span className="text-white">MongoDB Pool (50)</span>
+                <span className="text-slate-400">Confirmation:</span>
+                <span className="text-[#10B981]">Automated Email Service</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-slate-500">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-slate-400">
           <div>
-            © 2026 JUAS & JU Science Club. All Rights Reserved.
+            © 2027 Jahangirnagar University Adventure Society (JUAS). All Rights Reserved.
           </div>
           <div className="flex items-center gap-1">
             <span>Engineered for outdoor spirits with</span>

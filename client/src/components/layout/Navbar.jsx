@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
-import { Menu, X, Volume2, VolumeX, Shield, Lock } from 'lucide-react';
+import { Menu, X, Volume2, VolumeX } from 'lucide-react';
 import { WantedStarMeter } from '../hud/WantedStarMeter';
 import { useAudio } from '../../context/AudioContext';
-import { useAuth } from '../../context/AuthContext';
 
-export const Navbar = ({ onOpenOrganizerModal, onOpenLookupModal }) => {
+export const Navbar = ({ onOpenLookupModal }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isMuted, toggleMute, playClick } = useAudio();
-  const { isOrganizer } = useAuth();
 
   const navLinks = [
-    { name: 'Quests', href: '#segments' },
-    { name: 'Schedule', href: '#schedule' },
-    { name: 'Leaderboard', href: '#leaderboard' },
-    { name: 'FAQ', href: '#faq' },
+    { name: 'Home', href: '#home' },
+    { name: 'Quests (Segments)', href: '#segments' },
+    { name: '3-Day Schedule', href: '#schedule' },
+    { name: 'Memories & Gallery', href: '#gallery' },
   ];
 
   return (
@@ -21,13 +19,13 @@ export const Navbar = ({ onOpenOrganizerModal, onOpenLookupModal }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
         <a
-          href="#"
+          href="#home"
           onClick={playClick}
           className="flex items-center gap-2.5 select-none shrink-0"
         >
           <img
             src="/assets/logos/fest-emblem.svg"
-            alt="Adventure Fest"
+            alt="Adventure Fest 3.0"
             className="w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(255,158,0,0.3)]"
           />
           <div className="flex items-center gap-2">
@@ -58,30 +56,14 @@ export const Navbar = ({ onOpenOrganizerModal, onOpenLookupModal }) => {
               playClick();
               onOpenLookupModal();
             }}
-            className="text-xs font-medium text-slate-300 hover:text-[#FF9E00] transition-colors"
+            className="text-xs font-medium text-[#FF9E00] hover:text-white transition-colors"
           >
             My Pass
           </button>
         </nav>
 
         {/* Right Actions: Compact & Minimal */}
-        <div className="flex items-center gap-2.5">
-          {/* Organizer Cost & Budget Icon Button */}
-          <button
-            onClick={() => {
-              playClick();
-              onOpenOrganizerModal();
-            }}
-            title={isOrganizer ? 'Organizer Portal (Active)' : 'Organizer Cost & Budget (Protected)'}
-            className={`p-2 rounded-xl transition-all ${
-              isOrganizer
-                ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/40 hover:bg-[#10B981]/25'
-                : 'bg-[#121829] text-slate-400 hover:text-[#FF9E00] border border-[#2A3655] hover:border-[#FF9E00]/40'
-            }`}
-          >
-            {isOrganizer ? <Shield className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-          </button>
-
+        <div className="flex items-center gap-3">
           {/* Wanted Star Meter (Minimal 5-star view) */}
           <WantedStarMeter minimal />
 
@@ -98,9 +80,9 @@ export const Navbar = ({ onOpenOrganizerModal, onOpenLookupModal }) => {
           <a
             href="#register"
             onClick={playClick}
-            className="px-4 py-1.5 rounded-xl font-display font-extrabold text-xs tracking-wide text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-sm transition-all shrink-0"
+            className="px-4 py-2 rounded-xl font-display font-black text-xs tracking-wide text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-sm transition-all shrink-0"
           >
-            Register
+            Register Now
           </a>
 
           {/* Mobile Menu Toggle */}
@@ -139,18 +121,6 @@ export const Navbar = ({ onOpenOrganizerModal, onOpenLookupModal }) => {
             className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[#FF9E00] hover:bg-[#121829]"
           >
             My Mission Pass
-          </button>
-
-          <button
-            onClick={() => {
-              playClick();
-              setMobileMenuOpen(false);
-              onOpenOrganizerModal();
-            }}
-            className="w-full text-left px-3 py-2 rounded-lg text-xs font-mono text-slate-400 hover:bg-[#121829] flex items-center gap-2"
-          >
-            <Lock className="w-3.5 h-3.5 text-[#FF9E00]" />
-            <span>Organizer Cost Portal</span>
           </button>
 
           <a

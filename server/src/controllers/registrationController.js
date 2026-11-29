@@ -1,41 +1,96 @@
 const Registration = require('../models/Registration');
-const Segment = require('../models/Segment');
-const AuditLog = require('../models/AuditLog');
 const { generateQRCodeDataURL } = require('../utils/qrGenerator');
+const { sendConfirmationEmail } = require('../utils/emailService');
 const { getClient } = require('../config/redis');
+const config = require('../config/env');
+const logger = require('../utils/logger');
 
-// Helper to generate tactical registration ID (e.g. JUAS-3.0#1042)
+// Generate unique tactical registration code (e.g. JUAS-3.0#1042)
 const generateRegistrationCode = () => {
   const randomNum = Math.floor(1000 + Math.random() * 9000);
   return `JUAS-3.0#${randomNum}`;
 };
 
+/**
+ * Calculate dynamic fee based on category, JU status, and early bird window
+ */
+const calculateFee = (runningCategory, isJUStudent) => {
+  const isEarlyBird = new Date() <= new Date(config.earlyBirdEndDate);
+  const tier = isEarlyBird ? 'early_bird' : 'regular';
+
+  let amount = 999;
+  if (runningCategory === '21.1K') {
+    if (isEarlyBird) {
+      amount = isJUStudent === 'Yes' ? 1050 : 1099;
+    } else {
+      amount = isJUStudent === 'Yes' ? 1099 : 1299;
+    }
+  } else {
+    // 10k Run
+    if (isEarlyBird) {
+      amount = isJUStudent === 'Yes' ? 899 : 999;
+    } else {
+      amount = isJUStudent === 'Yes' ? 999 : 1199;
+    }
+  }
+
+  return { amount, tier };
+};
+
 exports.createRegistration = async (req, res, next) => {
   try {
-    const { avatarClass, leadParticipant, squadName, squadMembers, segmentIds, payment } = req.body;
+    const {
+      fullName,
+      gender,
+      age,
+      mobileNumber,
+      email,
+      emergencyContact,
+      isJUStudent,
+      department,
+      batch,
+      runningCategory,
+      tShirtSize,
+      previousExperience,
+      paymentMethod,
+      transactionId,
+      senderNumber,
+      agreedToRules,
+      awareOfFitness,
+      allowMediaUse,
+      avatarClass,
+    } = req.body;
 
-    // Verify segments and calculate total fees
-    const segments = await Segment.find({ _id: { $in: segmentIds } });
-    if (!segments.length) {
+    // 1. Mandatory Agreement Verification
+    if (!agreedToRules || !awareOfFitness || !allowMediaUse) {
       return res.status(400).json({
         success: false,
-        message: 'No valid segments selected.',
+        message: 'All three mandatory agreements must be accepted to register.',
       });
     }
 
-    // Check slot availability
-    for (const seg of segments) {
-      if (seg.registeredSlots >= seg.totalSlots) {
-        return res.status(400).json({
-          success: false,
-          message: `Segment '${seg.title}' is already sold out!`,
-        });
-      }
+    // 2. JU Student Verification
+    if (isJUStudent === 'Yes' && (!department || !batch)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Department and Batch are required for Jahangirnagar University students.',
+      });
     }
 
-    const totalFeeBDT = segments.reduce((sum, seg) => sum + seg.feeBDT, 0);
+    // 3. Unique Transaction ID Check
+    const cleanTxId = transactionId.toUpperCase().trim();
+    const existingTx = await Registration.findOne({ transactionId: cleanTxId });
+    if (existingTx) {
+      return res.status(400).json({
+        success: false,
+        message: `Transaction ID '${cleanTxId}' has already been submitted. Please check your transaction details or contact support.`,
+      });
+    }
 
-    // Generate unique ID
+    // 4. Calculate Official Pricing
+    const { amount, tier } = calculateFee(runningCategory, isJUStudent);
+
+    // 5. Unique Registration ID Generation
     let registrationId = generateRegistrationCode();
     let exists = await Registration.findOne({ registrationId });
     while (exists) {
@@ -43,55 +98,69 @@ exports.createRegistration = async (req, res, next) => {
       exists = await Registration.findOne({ registrationId });
     }
 
-    // Generate QR Code containing verification payload
+    // 6. Generate QR Code
     const qrPayload = JSON.stringify({
       id: registrationId,
-      name: leadParticipant.name,
-      avatar: avatarClass,
-      status: 'SUBMITTED',
+      name: fullName,
+      category: runningCategory,
+      tier,
+      amount,
+      status: 'RECEIVED',
       fest: 'JUAS Adventure Fest 3.0',
     });
-
     const qrCodeDataUrl = await generateQRCodeDataURL(qrPayload);
 
-    const newRegistration = await Registration.create({
+    // 7. Persist to MongoDB
+    const registration = await Registration.create({
       registrationId,
-      avatarClass,
-      leadParticipant,
-      squadName: squadName || '',
-      squadMembers: squadMembers || [],
-      segments: segmentIds,
-      totalFeeBDT,
-      payment: {
-        method: payment.method,
-        transactionId: payment.transactionId.toUpperCase().trim(),
-        senderNumber: payment.senderNumber.trim(),
-        amountPaidBDT: payment.amountPaidBDT,
-        status: 'pending',
-      },
-      questLevelStars: 5,
+      fullName: fullName.trim(),
+      gender,
+      age: Number(age),
+      mobileNumber: mobileNumber.trim(),
+      email: email.toLowerCase().trim(),
+      emergencyContact: emergencyContact.trim(),
+      isJUStudent: isJUStudent || 'No',
+      department: isJUStudent === 'Yes' ? (department || '').trim() : '',
+      batch: isJUStudent === 'Yes' ? (batch || '').trim() : '',
+      runningCategory: runningCategory || '10k Run',
+      tShirtSize: tShirtSize || 'L',
+      previousExperience: (previousExperience || '').trim(),
+      paymentMethod,
+      transactionId: cleanTxId,
+      senderNumber: senderNumber.trim(),
+      agreedToRules: Boolean(agreedToRules),
+      awareOfFitness: Boolean(awareOfFitness),
+      allowMediaUse: Boolean(allowMediaUse),
+      pricingTier: tier,
+      amountBDT: amount,
+      paymentStatus: 'pending_verification',
+      confirmationEmailSent: false,
+      avatarClass: avatarClass || 'Pathfinder Fox',
       qrCodeDataUrl,
       ipAddress: req.ip,
     });
 
-    // Atomically increment segment registration counts
-    await Segment.updateMany(
-      { _id: { $in: segmentIds } },
-      { $inc: { registeredSlots: 1 } }
-    );
+    // 8. Auto-send email if configured
+    if (config.autoSendOnSubmit) {
+      sendConfirmationEmail(registration)
+        .then(async (result) => {
+          if (result.success) {
+            registration.confirmationEmailSent = true;
+            registration.confirmationEmailSentAt = new Date();
+            await registration.save();
+          }
+        })
+        .catch((err) => logger.warn(`[Auto-Email Warning] ${err.message}`));
+    }
 
-    // Invalidate Redis caches
+    // Invalidate analytics cache
     const cache = getClient();
-    await cache.del('juas:segments:all');
     await cache.del('juas:analytics:public');
-    await cache.del('juas:budget:summary');
-
-    const populatedReg = await Registration.findById(newRegistration._id).populate('segments');
 
     res.status(201).json({
       success: true,
-      message: 'Quest Registration Successful! Your mission pass is ready.',
-      data: populatedReg,
+      message: 'Registration successfully received! Your digital mission pass is ready.',
+      data: registration,
     });
   } catch (error) {
     next(error);
@@ -100,11 +169,11 @@ exports.createRegistration = async (req, res, next) => {
 
 exports.lookupRegistration = async (req, res, next) => {
   try {
-    const { query } = req.query; // registrationId or email
+    const { query } = req.query;
     if (!query) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a registration ID or registered email address.',
+        message: 'Please provide a Registration ID, Email, or Transaction ID.',
       });
     }
 
@@ -112,15 +181,16 @@ exports.lookupRegistration = async (req, res, next) => {
     const registration = await Registration.findOne({
       $or: [
         { registrationId: cleanQuery.toUpperCase() },
-        { 'leadParticipant.email': cleanQuery.toLowerCase() },
-        { 'payment.transactionId': cleanQuery.toUpperCase() },
+        { email: cleanQuery.toLowerCase() },
+        { mobileNumber: cleanQuery },
+        { transactionId: cleanQuery.toUpperCase() },
       ],
-    }).populate('segments');
+    });
 
     if (!registration) {
       return res.status(404).json({
         success: false,
-        message: 'No registration pass found matching your search query.',
+        message: 'No registration found matching your inquiry.',
       });
     }
 
@@ -139,17 +209,17 @@ exports.getAllRegistrations = async (req, res, next) => {
     const filter = {};
 
     if (status && status !== 'all') {
-      filter['payment.status'] = status;
+      filter.paymentStatus = status;
     }
 
     if (search) {
       const regex = new RegExp(search.trim(), 'i');
       filter.$or = [
         { registrationId: regex },
-        { 'leadParticipant.name': regex },
-        { 'leadParticipant.email': regex },
-        { 'leadParticipant.phone': regex },
-        { 'payment.transactionId': regex },
+        { fullName: regex },
+        { email: regex },
+        { mobileNumber: regex },
+        { transactionId: regex },
       ];
     }
 
@@ -157,7 +227,6 @@ exports.getAllRegistrations = async (req, res, next) => {
 
     const [registrations, total] = await Promise.all([
       Registration.find(filter)
-        .populate('segments')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(parseInt(limit, 10)),
@@ -179,19 +248,11 @@ exports.getAllRegistrations = async (req, res, next) => {
   }
 };
 
-exports.verifyPayment = async (req, res, next) => {
+exports.confirmPayment = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status, note } = req.body; // 'verified' or 'rejected'
 
-    if (!['verified', 'rejected', 'pending'].includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid payment status value.',
-      });
-    }
-
-    const registration = await Registration.findById(id).populate('segments');
+    const registration = await Registration.findById(id);
     if (!registration) {
       return res.status(404).json({
         success: false,
@@ -199,30 +260,23 @@ exports.verifyPayment = async (req, res, next) => {
       });
     }
 
-    const previousStatus = registration.payment.status;
-    registration.payment.status = status;
-    registration.payment.verifiedAt = new Date();
-    registration.payment.verifiedBy = req.user.email;
-    if (note) registration.payment.verificationNote = note;
-
+    registration.paymentStatus = 'confirmed';
     await registration.save();
 
-    // Audit log
-    await AuditLog.create({
-      action: status === 'verified' ? 'PAYMENT_VERIFIED' : 'PAYMENT_REJECTED',
-      targetId: registration.registrationId,
-      performerEmail: req.user.email,
-      performerRole: req.user.role,
-      details: `Payment status changed from ${previousStatus} to ${status}. Note: ${note || 'None'}`,
-    });
+    // Trigger confirmation email
+    const emailResult = await sendConfirmationEmail(registration);
+    if (emailResult.success) {
+      registration.confirmationEmailSent = true;
+      registration.confirmationEmailSentAt = new Date();
+      await registration.save();
+    }
 
     const cache = getClient();
-    await cache.del('juas:budget:summary');
     await cache.del('juas:analytics:public');
 
     res.status(200).json({
       success: true,
-      message: `Payment status successfully updated to '${status}'.`,
+      message: 'Payment confirmed and confirmation email dispatched successfully.',
       data: registration,
     });
   } catch (error) {

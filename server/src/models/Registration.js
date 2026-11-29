@@ -1,16 +1,5 @@
 const mongoose = require('mongoose');
 
-const squadMemberSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true },
-    email: { type: String, required: true },
-    phone: { type: String, required: true },
-    studentId: { type: String },
-    tShirtSize: { type: String, enum: ['S', 'M', 'L', 'XL', 'XXL'], default: 'L' },
-  },
-  { _id: false }
-);
-
 const registrationSchema = new mongoose.Schema(
   {
     registrationId: {
@@ -19,85 +8,141 @@ const registrationSchema = new mongoose.Schema(
       unique: true,
       uppercase: true,
       index: true,
+      trim: true,
     },
-    avatarClass: {
+    // 1. Personal & Contact
+    fullName: {
       type: String,
-      enum: ['Pathfinder Fox', 'Skywatcher Bird'],
       required: true,
-      default: 'Pathfinder Fox',
+      trim: true,
     },
-    leadParticipant: {
-      name: { type: String, required: true, trim: true },
-      email: { type: String, required: true, lowercase: true, trim: true, index: true },
-      phone: { type: String, required: true, trim: true },
-      university: { type: String, required: true, trim: true },
-      department: { type: String, required: true, trim: true },
-      studentId: { type: String, required: true, trim: true },
-      emergencyContact: { type: String, required: true, trim: true },
-      tShirtSize: { type: String, enum: ['S', 'M', 'L', 'XL', 'XXL'], default: 'L' },
+    gender: {
+      type: String,
+      enum: ['Male', 'Female', 'Other'],
+      required: true,
     },
-    squadName: {
+    age: {
+      type: Number,
+      required: true,
+      min: 10,
+      max: 100,
+    },
+    mobileNumber: {
+      type: String,
+      required: true,
+      trim: true,
+      index: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    emergencyContact: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    // 2. JU Student Status (Conditional)
+    isJUStudent: {
+      type: String,
+      enum: ['Yes', 'No'],
+      required: true,
+      default: 'No',
+    },
+    department: {
       type: String,
       trim: true,
       default: '',
     },
-    squadMembers: [squadMemberSchema],
-    segments: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Segment',
-        required: true,
-        index: true,
-      },
-    ],
-    totalFeeBDT: {
+    batch: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    // 3. Race & Kit Details
+    runningCategory: {
+      type: String,
+      enum: ['21.1K', '10k Run'],
+      required: true,
+      default: '10k Run',
+    },
+    tShirtSize: {
+      type: String,
+      enum: ['S', 'M', 'L', 'XL', 'XXL'],
+      required: true,
+      default: 'L',
+    },
+    previousExperience: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    // 4. Payment Details
+    paymentMethod: {
+      type: String,
+      enum: ['বিকাশ', 'নগদ', 'ব্যাংক', 'bKash', 'Nagad', 'Bank'],
+      required: true,
+    },
+    transactionId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      index: true,
+    },
+    senderNumber: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    // 5. Agreements & Mandatory Terms
+    agreedToRules: {
+      type: Boolean,
+      required: true,
+      default: true,
+    },
+    awareOfFitness: {
+      type: Boolean,
+      required: true,
+      default: true,
+    },
+    allowMediaUse: {
+      type: Boolean,
+      required: true,
+      default: true,
+    },
+    // Pricing & System Status
+    pricingTier: {
+      type: String,
+      enum: ['early_bird', 'regular'],
+      default: 'early_bird',
+    },
+    amountBDT: {
       type: Number,
       required: true,
       min: 0,
     },
-    payment: {
-      method: {
-        type: String,
-        enum: ['bKash', 'Nagad', 'Rocket', 'CashOnDesk'],
-        required: true,
-      },
-      transactionId: {
-        type: String,
-        required: true,
-        trim: true,
-        uppercase: true,
-        index: true,
-      },
-      senderNumber: {
-        type: String,
-        required: true,
-        trim: true,
-      },
-      amountPaidBDT: {
-        type: Number,
-        required: true,
-      },
-      status: {
-        type: String,
-        enum: ['pending', 'verified', 'rejected'],
-        default: 'pending',
-        index: true,
-      },
-      verifiedAt: {
-        type: Date,
-      },
-      verifiedBy: {
-        type: String,
-      },
-      verificationNote: {
-        type: String,
-      },
+    paymentStatus: {
+      type: String,
+      enum: ['pending_verification', 'confirmed'],
+      default: 'pending_verification',
+      index: true,
     },
-    questLevelStars: {
-      type: Number,
-      min: 1,
-      max: 5,
-      default: 5,
+    confirmationEmailSent: {
+      type: Boolean,
+      default: false,
+    },
+    confirmationEmailSentAt: {
+      type: Date,
+    },
+    avatarClass: {
+      type: String,
+      enum: ['Pathfinder Fox', 'Skywatcher Bird'],
+      default: 'Pathfinder Fox',
     },
     qrCodeDataUrl: {
       type: String,
@@ -105,15 +150,46 @@ const registrationSchema = new mongoose.Schema(
     ipAddress: {
       type: String,
     },
+    notes: {
+      type: String,
+      default: '',
+    },
   },
   {
     timestamps: true,
   }
 );
 
-// High-speed compound indexes for 1,000+ concurrent lookups
-registrationSchema.index({ registrationId: 1, 'leadParticipant.email': 1 });
-registrationSchema.index({ 'payment.status': 1, createdAt: -1 });
-registrationSchema.index({ 'payment.transactionId': 1, 'payment.method': 1 });
+// High-speed compound indexes for 1,000+ concurrent user lookups
+registrationSchema.index({ registrationId: 1, email: 1 });
+registrationSchema.index({ transactionId: 1, paymentMethod: 1 });
+registrationSchema.index({ paymentStatus: 1, createdAt: -1 });
+
+// Compatibility virtuals for frontend components
+registrationSchema.virtual('leadParticipant').get(function () {
+  return {
+    name: this.fullName,
+    email: this.email,
+    phone: this.mobileNumber,
+    university: this.isJUStudent === 'Yes' ? 'Jahangirnagar University' : 'General',
+    department: this.department || 'N/A',
+    studentId: this.batch || 'N/A',
+    emergencyContact: this.emergencyContact,
+    tShirtSize: this.tShirtSize,
+  };
+});
+
+registrationSchema.virtual('payment').get(function () {
+  return {
+    method: this.paymentMethod,
+    transactionId: this.transactionId,
+    senderNumber: this.senderNumber,
+    amountPaidBDT: this.amountBDT,
+    status: this.paymentStatus === 'confirmed' ? 'verified' : 'pending',
+  };
+});
+
+registrationSchema.set('toJSON', { virtuals: true });
+registrationSchema.set('toObject', { virtuals: true });
 
 module.exports = mongoose.model('Registration', registrationSchema);

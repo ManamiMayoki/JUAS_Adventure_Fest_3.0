@@ -11,6 +11,10 @@ import {
   ArrowLeft,
   Sparkles,
   Zap,
+  Flame,
+  Info,
+  Copy,
+  Check,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../../services/api';
@@ -20,102 +24,115 @@ import { MissionPassTicket } from './MissionPassTicket';
 
 export const RegistrationWizard = () => {
   const [step, setStep] = useState(1);
-  const [availableSegments, setAvailableSegments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [copiedNumber, setCopiedNumber] = useState('');
 
   const { playClick, playLevelUp, playBirdChirp } = useAudio();
   const {
     selectedAvatar,
     setSelectedAvatar,
-    selectedSegments,
-    setSelectedSegments,
     registrationSuccessData,
     setRegistrationSuccessData,
     setQuestStars,
   } = useQuest();
 
+  // Official Payment Numbers
+  const PAYMENT_INFO = {
+    bkash: '01859277868',
+    nagad: '01348062433',
+    bank: {
+      bankName: 'Dutch-Bangla Bank PLC (DBBL)',
+      accountName: 'Jahangirnagar University Adventure Society',
+      accountNumber: '115.120.0045678',
+      branch: 'Savar Branch / JU Campus',
+    },
+  };
+
   // Form State
   const [formData, setFormData] = useState({
-    leadParticipant: {
-      name: '',
-      email: '',
-      phone: '',
-      university: 'Jahangirnagar University',
-      department: '',
-      studentId: '',
-      emergencyContact: '',
-      tShirtSize: 'L',
-    },
-    squadName: '',
-    squadMembers: [],
-    payment: {
-      method: 'bKash',
-      transactionId: '',
-      senderNumber: '',
-      amountPaidBDT: 0,
-    },
+    // 1. Personal & Contact
+    fullName: '',
+    gender: 'Male',
+    age: '',
+    mobileNumber: '',
+    email: '',
+    emergencyContact: '',
+    // 2. JU Student Status
+    isJUStudent: 'Yes',
+    department: '',
+    batch: '',
+    // 3. Race & Kit Details
+    runningCategory: '10k Run', // '21.1K' or '10k Run'
+    tShirtSize: 'L',
+    previousExperience: '',
+    // 4. Payment Details
+    paymentMethod: 'বিকাশ',
+    transactionId: '',
+    senderNumber: '',
+    // 5. Mandatory Agreements
+    agreedToRules: false,
+    awareOfFitness: false,
+    allowMediaUse: false,
   });
 
-  useEffect(() => {
-    const fetchSegments = async () => {
-      try {
-        const res = await api.get('/segments');
-        if (res.data.success) {
-          setAvailableSegments(res.data.data);
-        }
-      } catch (e) {}
-    };
-    fetchSegments();
-  }, []);
+  // Calculate dynamic pricing
+  const targetDateStr = import.meta.env.VITE_EARLY_BIRD_END_DATE || '2027-01-15T23:59:59+06:00';
+  const isEarlyBird = new Date() <= new Date(targetDateStr);
 
-  // Compute total registration fee
-  const totalFeeBDT = selectedSegments.reduce((sum, seg) => sum + seg.feeBDT, 0);
+  const calculateFee = () => {
+    if (formData.runningCategory === '21.1K') {
+      if (isEarlyBird) {
+        return formData.isJUStudent === 'Yes' ? 1050 : 1099;
+      } else {
+        return formData.isJUStudent === 'Yes' ? 1099 : 1299;
+      }
+    } else {
+      // 10k Run
+      if (isEarlyBird) {
+        return formData.isJUStudent === 'Yes' ? 899 : 999;
+      } else {
+        return formData.isJUStudent === 'Yes' ? 999 : 1199;
+      }
+    }
+  };
 
-  // Sync amount paid to total fee
-  useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      payment: {
-        ...prev.payment,
-        amountPaidBDT: totalFeeBDT,
-      },
-    }));
-  }, [totalFeeBDT]);
+  const calculatedFee = calculateFee();
 
-  // Determine if squad requires multiple member inputs
-  const maxSquadRequired = selectedSegments.reduce((max, s) => Math.max(max, s.squadMax || 1), 1);
-  const isSquadQuest = maxSquadRequired > 1;
+  const handleCopy = (text, label) => {
+    navigator.clipboard.writeText(text);
+    setCopiedNumber(label);
+    setTimeout(() => setCopiedNumber(''), 2000);
+  };
 
   const handleNextStep = () => {
     playClick();
     setErrorMsg('');
 
     if (step === 1) {
+      if (!formData.fullName || !formData.age || !formData.mobileNumber || !formData.email || !formData.emergencyContact) {
+        setErrorMsg('Please complete all required Personal & Contact fields.');
+        return;
+      }
       setStep(2);
       setQuestStars((prev) => Math.max(prev, 2));
     } else if (step === 2) {
-      if (selectedSegments.length === 0) {
-        setErrorMsg('Please select at least one quest segment to continue.');
+      if (formData.isJUStudent === 'Yes' && (!formData.department || !formData.batch)) {
+        setErrorMsg('Department and Batch are mandatory for Jahangirnagar University students.');
         return;
       }
       setStep(3);
       setQuestStars((prev) => Math.max(prev, 3));
     } else if (step === 3) {
-      const { leadParticipant } = formData;
-      if (
-        !leadParticipant.name ||
-        !leadParticipant.email ||
-        !leadParticipant.phone ||
-        !leadParticipant.department ||
-        !leadParticipant.studentId ||
-        !leadParticipant.emergencyContact
-      ) {
-        setErrorMsg('Please complete all required participant information fields.');
+      if (!formData.transactionId || !formData.senderNumber) {
+        setErrorMsg('Transaction ID and Sender Number are required to verify your payment.');
         return;
       }
-      setStep(4);
-      setQuestStars((prev) => Math.max(prev, 4));
+      if (!formData.agreedToRules || !formData.awareOfFitness || !formData.allowMediaUse) {
+        setErrorMsg('You must agree to all 3 mandatory checkboxes to complete enrollment.');
+        return;
+      }
+      handleSubmitRegistration();
     }
   };
 
@@ -125,46 +142,31 @@ export const RegistrationWizard = () => {
     setStep((prev) => Math.max(prev - 1, 1));
   };
 
-  const handleAddSquadMember = () => {
-    if (formData.squadMembers.length + 1 >= maxSquadRequired) {
-      setErrorMsg(`Maximum squad size for selected quests is ${maxSquadRequired} members.`);
-      return;
-    }
-    setFormData((prev) => ({
-      ...prev,
-      squadMembers: [
-        ...prev.squadMembers,
-        { name: '', email: '', phone: '', studentId: '', tShirtSize: 'L' },
-      ],
-    }));
-  };
-
-  const handleRemoveSquadMember = (idx) => {
-    setFormData((prev) => ({
-      ...prev,
-      squadMembers: prev.squadMembers.filter((_, i) => i !== idx),
-    }));
-  };
-
-  const handleSubmitRegistration = async (e) => {
-    e.preventDefault();
-    setErrorMsg('');
-
-    if (!formData.payment.transactionId || !formData.payment.senderNumber) {
-      setErrorMsg('Please provide your payment Transaction ID and Sender Mobile Number.');
-      return;
-    }
-
+  const handleSubmitRegistration = async () => {
     setLoading(true);
+    setErrorMsg('');
 
     try {
       const payload = {
+        fullName: formData.fullName,
+        gender: formData.gender,
+        age: Number(formData.age),
+        mobileNumber: formData.mobileNumber,
+        email: formData.email,
+        emergencyContact: formData.emergencyContact,
+        isJUStudent: formData.isJUStudent,
+        department: formData.department,
+        batch: formData.batch,
+        runningCategory: formData.runningCategory,
+        tShirtSize: formData.tShirtSize,
+        previousExperience: formData.previousExperience,
+        paymentMethod: formData.paymentMethod,
+        transactionId: formData.transactionId,
+        senderNumber: formData.senderNumber,
+        agreedToRules: formData.agreedToRules,
+        awareOfFitness: formData.awareOfFitness,
+        allowMediaUse: formData.allowMediaUse,
         avatarClass: selectedAvatar,
-        leadParticipant: formData.leadParticipant,
-        squadName: formData.squadName,
-        squadMembers: formData.squadMembers,
-        segmentIds: selectedSegments.map((s) => s._id),
-        payment: formData.payment,
       };
 
       const res = await api.post('/registrations', payload);
@@ -172,8 +174,8 @@ export const RegistrationWizard = () => {
       if (res.data.success) {
         playLevelUp();
         confetti({
-          particleCount: 150,
-          spread: 80,
+          particleCount: 160,
+          spread: 90,
           origin: { y: 0.6 },
           colors: ['#00E5FF', '#FF9E00', '#FF2A85', '#10B981'],
         });
@@ -181,13 +183,13 @@ export const RegistrationWizard = () => {
         setQuestStars(5);
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to submit quest registration. Please verify details.');
+      setErrorMsg(err.message || 'Failed to submit registration. Please verify details and try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  // If successfully registered, show the Digital Mission Pass!
+  // If successfully registered, show the Digital Mission Pass Ticket!
   if (registrationSuccessData) {
     return (
       <section id="register" className="py-20 bg-[#0B0F19] relative">
@@ -197,7 +199,6 @@ export const RegistrationWizard = () => {
             onReset={() => {
               setRegistrationSuccessData(null);
               setStep(1);
-              setSelectedSegments([]);
             }}
           />
         </div>
@@ -206,30 +207,29 @@ export const RegistrationWizard = () => {
   }
 
   return (
-    <section id="register" className="py-20 bg-[#0B0F19] relative">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="register" className="py-20 bg-[#0B0F19] relative select-none">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center mb-10">
+        <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#182035] border border-[#00E5FF]/30 text-xs font-mono text-[#00E5FF] mb-3">
             <Sparkles className="w-3.5 h-3.5 text-[#FF9E00]" />
-            <span>INTERACTIVE SQUAD ENROLLMENT</span>
+            <span>DIRECT MONGODB SECURE REGISTRATION</span>
           </div>
           <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-            QUEST <span className="text-neon-sunset">REGISTRATION WIZARD</span>
+            REGISTER FOR <span className="text-neon-sunset">ADVENTURE FEST 3.0</span>
           </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            Step through 4 tactical checkpoints to acquire your official festival credentials.
+          <p className="mt-2 text-xs sm:text-sm text-slate-300">
+            Open enrollment with direct database confirmation & automated email dispatch.
           </p>
         </div>
 
-        {/* 4-Step Progress Indicator */}
-        <div className="hud-panel p-4 rounded-2xl mb-8">
-          <div className="grid grid-cols-4 gap-2 text-center text-xs font-mono">
+        {/* 3-Step Wizard Navigation */}
+        <div className="hud-panel p-3 rounded-2xl mb-8 bg-[#121829] border border-[#2A3655]">
+          <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono">
             {[
-              { num: 1, label: 'Avatar Class' },
-              { num: 2, label: 'Select Quests' },
-              { num: 3, label: 'Squad Roster' },
-              { num: 4, label: 'Field Pass' },
+              { num: 1, label: 'Personal & Contact' },
+              { num: 2, label: 'JU Status & Race' },
+              { num: 3, label: 'Payment & Terms' },
             ].map((s) => (
               <div
                 key={s.num}
@@ -241,7 +241,7 @@ export const RegistrationWizard = () => {
                     : 'bg-[#182035] text-slate-500 border border-[#2A3655]'
                 }`}
               >
-                <div className="text-base font-display font-extrabold">{s.num}</div>
+                <div className="text-sm font-display font-extrabold">{s.num}</div>
                 <div className="text-[10px] truncate">{s.label}</div>
               </div>
             ))}
@@ -250,576 +250,496 @@ export const RegistrationWizard = () => {
 
         {/* Error Notification Alert */}
         {errorMsg && (
-          <div className="mb-6 p-4 rounded-xl bg-red-950/60 border border-red-500/50 flex items-center gap-3 text-red-200 text-xs font-mono animate-shake">
+          <div className="mb-6 p-4 rounded-xl bg-red-950/70 border border-red-500/50 flex items-center gap-3 text-red-200 text-xs font-mono">
             <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Multi-Step Wizard Body */}
-        <div className="hud-panel p-6 sm:p-8 rounded-3xl border border-[#2A3655]">
-          {/* STEP 1: CHOOSE AVATAR / CLASS */}
+        {/* Wizard Card Body */}
+        <div className="hud-panel p-6 sm:p-8 rounded-3xl border border-[#2A3655] bg-[#0E1526]">
+          {/* STEP 1: PERSONAL & CONTACT */}
           {step === 1 && (
-            <div className="space-y-6">
-              <div className="text-left">
-                <h3 className="font-display font-extrabold text-2xl text-white">
-                  Step 1: Choose Your Quest Class
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Select your spirit mascot. Each class carries tactical personality traits and custom commemorative pass styling.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-                {/* Pathfinder Fox Card */}
-                <div
-                  onClick={() => {
-                    playBirdChirp();
-                    setSelectedAvatar('Pathfinder Fox');
-                  }}
-                  className={`p-6 rounded-2xl border cursor-pointer transition-all ${
-                    selectedAvatar === 'Pathfinder Fox'
-                      ? 'bg-[#182035] border-[#FF9E00] shadow-[0_0_25px_rgba(255,158,0,0.3)] ring-2 ring-[#FF9E00]'
-                      : 'bg-[#121829] border-[#2A3655] hover:border-slate-500'
-                  }`}
-                >
-                  <div className="flex justify-between items-start mb-4">
-                    <span className="text-3xl">🦊</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#FF9E00]/20 text-[#FF9E00] border border-[#FF9E00]/40 font-bold">
-                      GROUND NAVIGATOR
-                    </span>
-                  </div>
-                  <h4 className="font-display font-black text-xl text-white">
-                    Pathfinder Fox
-                  </h4>
-                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                    Ideal for marathon runners, trail athletes, and ground tacticians. Emphasizes endurance, rapid instinct, and campus trail mastery.
-                  </p>
-                  <div className="mt-4 pt-3 border-t border-[#2A3655]/60 text-[11px] font-mono space-y-1 text-slate-400">
-                    <div className="flex justify-between">
-                      <span>Agility & Speed:</span>
-                      <span className="text-[#FF9E00]">★★★★★</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Trail Navigation:</span>
-                      <span className="text-[#FF9E00]">★★★★☆</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Skywatcher Bird Card */}
-                <div
-                  onClick={() => {
-                    playBirdChirp();
-                    setSelectedAvatar('Skywatcher Bird');
-                  }}
-                  className={`p-6 rounded-2xl border cursor-pointer transition-all ${
-                    selectedAvatar === 'Skywatcher Bird'
-                      ? 'bg-[#182035] border-[#00E5FF] shadow-[0_0_25px_rgba(0,229,255,0.3)] ring-2 ring-[#00E5FF]'
-                      : 'bg-[#121829] border-[#2A3655] hover:border-slate-500'
-                  }`}
-                >
-                  <div className="flex justify-between items-start mb-4">
-                    <span className="text-3xl">🦅</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00E5FF]/20 text-[#00E5FF] border border-[#00E5FF]/40 font-bold">
-                      AERIAL STRATEGIST
-                    </span>
-                  </div>
-                  <h4 className="font-display font-black text-xl text-white">
-                    Skywatcher Bird
-                  </h4>
-                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                    Designed for treasure hunt squads, photographers, and puzzle solvers. Emphasizes eagle-eyed perception, cipher cracking, and overview strategy.
-                  </p>
-                  <div className="mt-4 pt-3 border-t border-[#2A3655]/60 text-[11px] font-mono space-y-1 text-slate-400">
-                    <div className="flex justify-between">
-                      <span>Cipher Analysis:</span>
-                      <span className="text-[#00E5FF]">★★★★★</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Perception:</span>
-                      <span className="text-[#00E5FF]">★★★★★</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 2: SELECT QUEST SEGMENTS */}
-          {step === 2 && (
-            <div className="space-y-6">
-              <div className="text-left">
-                <h3 className="font-display font-extrabold text-2xl text-white">
-                  Step 2: Choose Event Quests
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Select one or more segments. The fee calculator will automatically tally your registration total in real time.
-                </p>
-              </div>
-
-              <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                {availableSegments.map((seg) => {
-                  const isChecked = selectedSegments.some((s) => s._id === seg._id);
-                  return (
-                    <div
-                      key={seg._id}
-                      onClick={() => {
-                        playClick();
-                        setSelectedSegments((prev) =>
-                          isChecked
-                            ? prev.filter((s) => s._id !== seg._id)
-                            : [...prev, seg]
-                        );
-                      }}
-                      className={`p-4 rounded-2xl border cursor-pointer flex items-center justify-between transition-all ${
-                        isChecked
-                          ? 'bg-[#182035] border-[#00E5FF] shadow-[0_0_15px_rgba(0,229,255,0.2)]'
-                          : 'bg-[#121829] border-[#2A3655] hover:border-slate-500'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-5 h-5 rounded flex items-center justify-center border transition-all ${
-                            isChecked
-                              ? 'bg-[#00E5FF] border-[#00E5FF] text-[#0B0F19]'
-                              : 'border-slate-500 bg-transparent'
-                          }`}
-                        >
-                          {isChecked && <CheckCircle2 className="w-4 h-4" />}
-                        </div>
-                        <div>
-                          <div className="font-display font-extrabold text-white text-sm">
-                            {seg.title}
-                          </div>
-                          <div className="text-[11px] font-mono text-slate-400">
-                            {seg.scheduleTime} • {seg.location}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-right">
-                        <div className="font-mono font-bold text-[#FF9E00] text-sm">
-                          ৳{seg.feeBDT} BDT
-                        </div>
-                        <div className="text-[10px] font-mono text-slate-400 uppercase">
-                          {seg.difficulty}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Fee Calculator Subtotal Bar */}
-              <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between font-mono">
-                <span className="text-xs text-slate-300">
-                  SELECTED QUESTS: <strong>{selectedSegments.length}</strong>
-                </span>
-                <div className="text-right">
-                  <span className="text-xs text-slate-400 mr-2">TOTAL ENTRY FEE:</span>
-                  <span className="text-lg font-bold text-[#00E5FF]">৳{totalFeeBDT} BDT</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3: SQUAD ROSTER & ACADEMIC INFO */}
-          {step === 3 && (
-            <div className="space-y-6 text-left">
+            <div className="space-y-5 text-left">
               <div>
-                <h3 className="font-display font-extrabold text-2xl text-white">
-                  Step 3: Squad Leader & Member Roster
+                <h3 className="font-display font-extrabold text-xl text-white">
+                  Step 1: Personal & Contact Information
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Enter official participant details. T-shirt sizes and emergency contacts are used for race kits and trail safety.
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Your credentials will appear on your official BIB and digital Mission Pass.
                 </p>
               </div>
 
-              {/* Squad Name (if multi-member) */}
-              {isSquadQuest && (
-                <div>
-                  <label className="block text-xs font-mono text-[#00E5FF] uppercase mb-1">
-                    Squad / Team Call-Sign
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.squadName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, squadName: e.target.value })
-                    }
-                    placeholder="e.g. Phoenix Explorers // JU 49"
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
-                  />
-                </div>
-              )}
-
-              {/* Lead Participant Grid */}
-              <div className="p-4 rounded-2xl bg-[#121829] border border-[#2A3655] space-y-4">
-                <div className="text-xs font-mono font-bold text-[#FF9E00] uppercase">
-                  {isSquadQuest ? 'SQUAD LEADER (PRIMARY CONTACT)' : 'PARTICIPANT DETAILS'}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.leadParticipant.name}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            name: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="e.g. Tanvir Ahmed"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={formData.leadParticipant.email}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            email: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="tanvir@ju.ac.bd"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={formData.leadParticipant.phone}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            phone: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="017XXXXXXXX"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      Emergency Contact Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={formData.leadParticipant.emergencyContact}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            emergencyContact: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="018XXXXXXXX"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      University / Institution *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.leadParticipant.university}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            university: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="Jahangirnagar University"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      Department & Student ID *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.leadParticipant.department}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            department: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="Chemistry // ID: 2021-081"
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                      T-Shirt Size
-                    </label>
-                    <select
-                      value={formData.leadParticipant.tShirtSize}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          leadParticipant: {
-                            ...formData.leadParticipant,
-                            tShirtSize: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm focus:border-[#00E5FF] outline-none"
-                    >
-                      <option value="S">Small (S)</option>
-                      <option value="M">Medium (M)</option>
-                      <option value="L">Large (L)</option>
-                      <option value="XL">Extra Large (XL)</option>
-                      <option value="XXL">Double XL (XXL)</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Dynamic Squad Members (if squad size > 1) */}
-              {isSquadQuest && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-slate-300">
-                      SQUAD MEMBERS ({formData.squadMembers.length + 1} / {maxSquadRequired})
-                    </span>
-                    {formData.squadMembers.length + 1 < maxSquadRequired && (
-                      <button
-                        type="button"
-                        onClick={handleAddSquadMember}
-                        className="px-3 py-1 rounded-lg bg-[#182035] border border-[#00E5FF]/40 text-xs font-mono text-[#00E5FF] hover:bg-[#202945]"
-                      >
-                        + Add Member
-                      </button>
-                    )}
-                  </div>
-
-                  {formData.squadMembers.map((member, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex flex-wrap gap-2 items-center justify-between"
-                    >
-                      <span className="text-xs font-mono text-[#FF9E00]">
-                        Member #{idx + 2}
-                      </span>
-                      <input
-                        type="text"
-                        placeholder="Full Name"
-                        value={member.name}
-                        onChange={(e) => {
-                          const updated = [...formData.squadMembers];
-                          updated[idx].name = e.target.value;
-                          setFormData({ ...formData, squadMembers: updated });
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#121829] border border-[#2A3655] text-xs text-white"
-                      />
-                      <input
-                        type="email"
-                        placeholder="Email"
-                        value={member.email}
-                        onChange={(e) => {
-                          const updated = [...formData.squadMembers];
-                          updated[idx].email = e.target.value;
-                          setFormData({ ...formData, squadMembers: updated });
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#121829] border border-[#2A3655] text-xs text-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSquadMember(idx)}
-                        className="text-xs text-red-400 hover:text-red-300 font-mono"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* STEP 4: PAYMENT VERIFICATION & INSTANT PASS ISSUANCE */}
-          {step === 4 && (
-            <form onSubmit={handleSubmitRegistration} className="space-y-6 text-left">
-              <div>
-                <h3 className="font-display font-extrabold text-2xl text-white">
-                  Step 4: Payment Verification & Boarding Pass
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Send exact total registration fee via bKash, Nagad, or Rocket to receive your instant digital Mission Pass.
-                </p>
-              </div>
-
-              {/* Payment Summary Box */}
-              <div className="p-4 rounded-2xl bg-[#121829] border border-[#2A3655] space-y-3">
-                <div className="flex justify-between items-center pb-2 border-b border-[#2A3655]/60 text-xs font-mono">
-                  <span className="text-slate-300">Total Payable Amount:</span>
-                  <span className="text-lg font-bold text-[#00E5FF]">৳{totalFeeBDT} BDT</span>
-                </div>
-
-                {/* Mobile Financial Service Channels */}
-                <div className="grid grid-cols-3 gap-2">
-                  {['bKash', 'Nagad', 'Rocket'].map((m) => (
-                    <button
-                      type="button"
-                      key={m}
-                      onClick={() =>
-                        setFormData({
-                          ...formData,
-                          payment: { ...formData.payment, method: m },
-                        })
-                      }
-                      className={`py-2 rounded-xl text-xs font-mono font-bold transition-all ${
-                        formData.payment.method === m
-                          ? 'bg-[#FF2A85] text-white shadow-[0_0_15px_rgba(255,42,133,0.4)]'
-                          : 'bg-[#0B0F19] text-slate-400 border border-[#2A3655]'
-                      }`}
-                    >
-                      {m} Merchant
-                    </button>
-                  ))}
-                </div>
-
-                {/* Merchant Instruction */}
-                <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] font-mono text-slate-300 space-y-1">
-                  <div>
-                    Merchant Number (Send Money / Make Payment):{' '}
-                    <strong className="text-[#FF9E00]">01711-000001</strong>
-                  </div>
-                  <div>Reference / Counter: <strong>FEST3</strong></div>
-                </div>
-              </div>
-
-              {/* Transaction Inputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    Transaction ID (TrxID) *
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Full Name *
                   </label>
                   <input
                     type="text"
                     required
-                    value={formData.payment.transactionId}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        payment: {
-                          ...formData.payment,
-                          transactionId: e.target.value.toUpperCase(),
-                        },
-                      })
-                    }
-                    placeholder="e.g. 9J2K8L7M6N"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm font-mono uppercase focus:border-[#00E5FF] outline-none"
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    placeholder="Enter your full name"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                    Sender Mobile Number *
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Gender *
+                  </label>
+                  <select
+                    value={formData.gender}
+                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Age *
+                  </label>
+                  <input
+                    type="number"
+                    min="10"
+                    max="100"
+                    required
+                    value={formData.age}
+                    onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                    placeholder="e.g. 22"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Mobile Number *
                   </label>
                   <input
                     type="tel"
                     required
-                    value={formData.payment.senderNumber}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        payment: {
-                          ...formData.payment,
-                          senderNumber: e.target.value,
-                        },
-                      })
-                    }
-                    placeholder="01XXXXXXXXX"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-xs sm:text-sm font-mono focus:border-[#00E5FF] outline-none"
+                    value={formData.mobileNumber}
+                    onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value })}
+                    placeholder="017XXXXXXXX"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Email Address (for confirmation pass) *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="yourname@gmail.com"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Emergency Contact Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={formData.emergencyContact}
+                    onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
+                    placeholder="Family member / Guardian mobile number"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                   />
                 </div>
               </div>
 
-              {/* Submit CTA */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-4 rounded-xl font-display font-black text-base text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-[0_0_30px_rgba(0,229,255,0.4)] flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-              >
-                {loading ? (
-                  <span>AUTHENTICATING & GENERATING PASS...</span>
-                ) : (
-                  <>
-                    <Zap className="w-5 h-5 text-[#0B0F19]" />
-                    <span>FINALIZE & ISSUE MISSION PASS</span>
-                  </>
-                )}
-              </button>
-            </form>
+              <div className="pt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="px-6 py-3 rounded-xl bg-[#00E5FF] hover:bg-white text-[#0B0F19] font-display font-black text-sm flex items-center gap-2 transition-all"
+                >
+                  <span>NEXT: RACE & STATUS</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           )}
 
-          {/* Wizard Navigation Footer */}
-          {step < 4 && (
-            <div className="flex items-center justify-between pt-6 border-t border-[#2A3655]/60 mt-6">
-              <button
-                type="button"
-                onClick={handlePrevStep}
-                disabled={step === 1}
-                className="px-4 py-2 rounded-xl bg-[#121829] border border-[#2A3655] text-xs font-mono text-slate-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back</span>
-              </button>
+          {/* STEP 2: JU STUDENT STATUS & RACE DETAILS */}
+          {step === 2 && (
+            <div className="space-y-5 text-left">
+              <div>
+                <h3 className="font-display font-extrabold text-xl text-white">
+                  Step 2: JU Status & Race Category
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Select your track (<strong>21.1K</strong> or <strong>10k Run</strong>) and kit size.
+                </p>
+              </div>
 
-              <button
-                type="button"
-                onClick={handleNextStep}
-                className="px-6 py-2.5 rounded-xl bg-[#00E5FF] text-[#0B0F19] font-display font-extrabold text-xs flex items-center gap-1.5 hover:bg-[#00c8e0] shadow-[0_0_15px_rgba(0,229,255,0.4)]"
-              >
-                <span>Continue</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {/* JU Student Conditional */}
+              <div className="p-4 rounded-2xl bg-[#121829] border border-[#2A3655] space-y-4">
+                <div>
+                  <label className="block text-xs font-mono text-[#00E5FF] uppercase font-bold mb-2">
+                    JU Student? (জাহাঙ্গীরনগর বিশ্ববিদ্যালয়ের শিক্ষার্থী?) *
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {['Yes', 'No'].map((opt) => (
+                      <button
+                        type="button"
+                        key={opt}
+                        onClick={() => {
+                          playClick();
+                          setFormData({ ...formData, isJUStudent: opt });
+                        }}
+                        className={`py-2.5 rounded-xl text-xs font-mono font-bold transition-all ${
+                          formData.isJUStudent === opt
+                            ? 'bg-[#00E5FF] text-[#0B0F19] shadow-[0_0_15px_rgba(0,229,255,0.3)]'
+                            : 'bg-[#0B0F19] text-slate-300 border border-[#2A3655]'
+                        }`}
+                      >
+                        {opt === 'Yes' ? 'Yes (JU Student)' : 'No (General / Non-JU)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {formData.isJUStudent === 'Yes' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#2A3655]/60 animate-fadeIn">
+                    <div>
+                      <label className="block text-xs font-mono text-slate-300 mb-1">
+                        Department – বিভাগ (যদি JU শিক্ষার্থী হয়) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.department}
+                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                        placeholder="e.g. Physics / CSE / English"
+                        className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono text-slate-300 mb-1">
+                        Batch – ব্যাচ (যদি JU শিক্ষার্থী হয়) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.batch}
+                        onChange={(e) => setFormData({ ...formData, batch: e.target.value })}
+                        placeholder="e.g. 50 / 51 / 52"
+                        className="w-full px-3.5 py-2 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Running Category Selector */}
+              <div>
+                <label className="block text-xs font-mono text-slate-300 mb-2">
+                  Running Category (ক্যাটেগরি) *
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { code: '21.1K', name: 'Half Marathon (21.1K)', desc: 'Full campus perimeter & botanical loop' },
+                    { code: '10k Run', name: '10k Run', desc: 'Shaheed Minar loop & scenic lake trails' },
+                  ].map((cat) => (
+                    <div
+                      key={cat.code}
+                      onClick={() => {
+                        playClick();
+                        setFormData({ ...formData, runningCategory: cat.code });
+                      }}
+                      className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                        formData.runningCategory === cat.code
+                          ? 'bg-[#182035] border-[#FF9E00] shadow-[0_0_20px_rgba(255,158,0,0.25)] ring-1 ring-[#FF9E00]'
+                          : 'bg-[#0B0F19] border-[#2A3655] hover:border-slate-500'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-display font-extrabold text-sm sm:text-base text-white">
+                          {cat.name}
+                        </span>
+                        {formData.runningCategory === cat.code && (
+                          <CheckCircle2 className="w-4 h-4 text-[#FF9E00]" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 font-mono">{cat.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* T-Shirt Size & Experience */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Official Fest Dry-Fit T-Shirt Size *
+                  </label>
+                  <select
+                    value={formData.tShirtSize}
+                    onChange={(e) => setFormData({ ...formData, tShirtSize: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none font-mono"
+                  >
+                    <option value="S">S (Chest 36")</option>
+                    <option value="M">M (Chest 38")</option>
+                    <option value="L">L (Chest 40")</option>
+                    <option value="XL">XL (Chest 42")</option>
+                    <option value="XXL">XXL (Chest 44")</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Previous Running / Fest Experience (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.previousExperience}
+                    onChange={(e) => setFormData({ ...formData, previousExperience: e.target.value })}
+                    placeholder="e.g. Finished 10K in 2024"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic Fee Box */}
+              <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between font-mono">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[#FF9E00] block">
+                    {isEarlyBird ? '⚡ EARLY BIRD RATE APPLIED' : 'REGULAR RATE'}
+                  </span>
+                  <span className="text-xs text-slate-300">
+                    Category: <strong>{formData.runningCategory}</strong> ({formData.isJUStudent === 'Yes' ? 'JU Student' : 'General'})
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs text-slate-400 block text-[10px]">TOTAL FEE</span>
+                  <span className="text-xl font-black text-[#00E5FF]">৳ {calculatedFee} BDT</span>
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-between">
+                <button
+                  type="button"
+                  onClick={handlePrevStep}
+                  className="px-5 py-2.5 rounded-xl bg-[#121829] text-slate-300 border border-[#2A3655] hover:text-white text-xs font-mono flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>BACK</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="px-6 py-2.5 rounded-xl bg-[#00E5FF] hover:bg-white text-[#0B0F19] font-display font-black text-sm flex items-center gap-2 transition-all"
+                >
+                  <span>NEXT: PAYMENT</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: PAYMENT & MANDATORY TERMS */}
+          {step === 3 && (
+            <div className="space-y-5 text-left">
+              <div>
+                <h3 className="font-display font-extrabold text-xl text-white">
+                  Step 3: Payment Verification & Agreements
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Send the exact fee (<strong>৳ {calculatedFee}</strong>) and provide the transaction details.
+                </p>
+              </div>
+
+              {/* Payment Details Card */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#121829] border border-[#00E5FF]/40 space-y-3">
+                <div className="flex justify-between items-center text-xs font-mono pb-2 border-b border-[#2A3655]/60">
+                  <span className="text-slate-300">Exact Total Payable Amount:</span>
+                  <span className="text-lg font-bold text-[#00E5FF]">৳ {calculatedFee} BDT</span>
+                </div>
+
+                <div className="text-xs font-mono font-bold text-[#FF9E00] uppercase pt-1">
+                  OFFICIAL PAYMENT ACCOUNTS (SEND MONEY):
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                  {/* bKash */}
+                  <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-pink-400 font-bold block">বিকাশ (bKash Send Money)</span>
+                      <span className="font-bold text-white text-sm">{PAYMENT_INFO.bkash}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(PAYMENT_INFO.bkash, 'bkash')}
+                      className="p-2 rounded-lg bg-[#182035] hover:bg-[#202945] text-slate-300"
+                      title="Copy Number"
+                    >
+                      {copiedNumber === 'bkash' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  {/* Nagad */}
+                  <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-orange-400 font-bold block">নগদ (Nagad Send Money)</span>
+                      <span className="font-bold text-white text-sm">{PAYMENT_INFO.nagad}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(PAYMENT_INFO.nagad, 'nagad')}
+                      className="p-2 rounded-lg bg-[#182035] hover:bg-[#202945] text-slate-300"
+                      title="Copy Number"
+                    >
+                      {copiedNumber === 'nagad' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bank Details */}
+                <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] font-mono text-slate-300">
+                  <div className="text-[10px] text-[#00E5FF] font-bold uppercase mb-1">ব্যাংক অ্যাকাউন্ট (Bank Deposit / Transfer):</div>
+                  <div><strong>Bank:</strong> {PAYMENT_INFO.bank.bankName}</div>
+                  <div><strong>A/C Name:</strong> {PAYMENT_INFO.bank.accountName}</div>
+                  <div><strong>A/C No:</strong> {PAYMENT_INFO.bank.accountNumber} | <strong>Branch:</strong> {PAYMENT_INFO.bank.branch}</div>
+                </div>
+              </div>
+
+              {/* Payment Method Selector */}
+              <div>
+                <label className="block text-xs font-mono text-slate-300 mb-1">
+                  Payment Method (পেমেন্ট মাধ্যম) *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['বিকাশ', 'নগদ', 'ব্যাংক'].map((m) => (
+                    <button
+                      type="button"
+                      key={m}
+                      onClick={() => {
+                        playClick();
+                        setFormData({ ...formData, paymentMethod: m });
+                      }}
+                      className={`py-2 rounded-xl text-xs font-mono font-bold transition-all ${
+                        formData.paymentMethod === m
+                          ? 'bg-[#FF2A85] text-white shadow-[0_0_15px_rgba(255,42,133,0.4)]'
+                          : 'bg-[#0B0F19] text-slate-300 border border-[#2A3655]'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Transaction ID & Sender Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Transaction ID – পেমেন্টের ট্রানজেকশন আইডি *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.transactionId}
+                    onChange={(e) => setFormData({ ...formData, transactionId: e.target.value.toUpperCase() })}
+                    placeholder="e.g. BKA879XYZ4"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm font-mono uppercase focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Sender’s Number – যে নম্বর থেকে টাকা পাঠানো হয়েছে *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={formData.senderNumber}
+                    onChange={(e) => setFormData({ ...formData, senderNumber: e.target.value })}
+                    placeholder="01XXXXXXXXX"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm font-mono focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Terms & Conditions Box */}
+              <div className="p-4 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] text-slate-400 leading-relaxed space-y-2">
+                <div className="font-mono font-bold text-white text-xs">Official Terms & Conditions:</div>
+                <p>
+                  "By registering, I agree that the registration fee is non-refundable and non-transferable. The event may be postponed or rescheduled due to unforeseen circumstances, without refund or compensation. I will not transfer my bib or change my personal information without official approval from JUAS. I agree to follow all race rules and cut-off times; failure to do so or disqualification will make me ineligible for the finisher medal. The decision of The CLUB JUAS and race officials shall be final."
+                </p>
+              </div>
+
+              {/* 3 Required Checkboxes */}
+              <div className="space-y-2.5 pt-1 text-xs text-slate-300 font-mono">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.agreedToRules}
+                    onChange={(e) => setFormData({ ...formData, agreedToRules: e.target.checked })}
+                    className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
+                  />
+                  <span>Event rules and regulations মেনে চলতে সম্মত কি না। *</span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.awareOfFitness}
+                    onChange={(e) => setFormData({ ...formData, awareOfFitness: e.target.checked })}
+                    className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
+                  />
+                  <span>নিজের শারীরিক সক্ষমতা সম্পর্কে সচেতন কি না। *</span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.allowMediaUse}
+                    onChange={(e) => setFormData({ ...formData, allowMediaUse: e.target.checked })}
+                    className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
+                  />
+                  <span>ছবি ও ভিডিও প্রচারে ব্যবহারের অনুমতি। *</span>
+                </label>
+              </div>
+
+              <div className="pt-4 flex justify-between items-center">
+                <button
+                  type="button"
+                  onClick={handlePrevStep}
+                  className="px-5 py-2.5 rounded-xl bg-[#121829] text-slate-300 border border-[#2A3655] hover:text-white text-xs font-mono flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>BACK</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleNextStep}
+                  className="px-8 py-3.5 rounded-xl font-display font-black text-sm text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-[0_0_25px_rgba(0,229,255,0.4)] flex items-center gap-2 transition-all disabled:opacity-50"
+                >
+                  {loading ? (
+                    <span>CONFIRMING & ISSUING PASS...</span>
+                  ) : (
+                    <>
+                      <Zap className="w-4 h-4 text-[#0B0F19]" />
+                      <span>SUBMIT & GET MISSION PASS</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           )}
         </div>

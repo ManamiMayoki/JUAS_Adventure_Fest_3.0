@@ -13,10 +13,8 @@ const errorHandler = require('./middleware/errorHandler');
 const logger = require('./utils/logger');
 
 // Route Imports
-const authRoutes = require('./routes/authRoutes');
 const segmentRoutes = require('./routes/segmentRoutes');
 const registrationRoutes = require('./routes/registrationRoutes');
-const budgetRoutes = require('./routes/budgetRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 
@@ -33,7 +31,7 @@ app.set('trust proxy', 1);
 // Security Headers
 app.use(
   helmet({
-    contentSecurityPolicy: false, // Handled or customized for Three.js canvas & WebGL
+    contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
   })
 );
@@ -86,18 +84,17 @@ app.use('/api', apiLimiter);
 
 // Mount API Routes
 app.use('/api/health', healthRoutes);
-app.use('/api/auth', authRoutes);
 app.use('/api/segments', segmentRoutes);
 app.use('/api/registrations', registrationRoutes);
-app.use('/api/budget', budgetRoutes);
 app.use('/api/analytics', analyticsRoutes);
 
 // Root informational endpoint
 app.get('/api', (req, res) => {
   res.status(200).json({
-    name: 'JUAS Adventure Fest 3.0 API',
-    tagline: 'Wild Campus Meets Neon Quest',
+    name: config.eventTitle,
+    tagline: config.eventTagline,
     version: '3.0.0',
+    dates: config.eventDates,
     documentation: '/api/health',
   });
 });

@@ -4,15 +4,43 @@ process.env.REDIS_ENABLED = 'false';
 const test = require('node:test');
 const assert = require('node:assert');
 const app = require('../src/server');
+const config = require('../src/config/env');
+const { buildConfirmationHtml } = require('../src/utils/emailService');
 
 test('Health Check Endpoint Returns 200 OK', async (t) => {
   assert.ok(app);
   assert.strictEqual(typeof app.listen, 'function');
 });
 
-test('Environment configuration test', async (t) => {
-  const config = require('../src/config/env');
+test('Environment and Event configuration test', async (t) => {
   assert.ok(config.port);
-  assert.ok(config.jwtSecret);
+  assert.strictEqual(config.eventTitle, 'ADVENTURE FEST 3.0');
+  assert.strictEqual(config.eventTagline, 'Their Home, Our Responsibility');
+  assert.strictEqual(config.bkashNumber, '01859277868');
+  assert.strictEqual(config.nagadNumber, '01348062433');
   assert.strictEqual(typeof config.mongoMaxPoolSize, 'number');
+});
+
+test('Confirmation Email HTML template builder generates complete content', async (t) => {
+  const sampleReg = {
+    registrationId: 'JUAS-3.0#1042',
+    fullName: 'Zubair Hossain',
+    runningCategory: '21.1K',
+    tShirtSize: 'L',
+    isJUStudent: 'Yes',
+    department: 'CSE',
+    batch: '48',
+    amountBDT: 1050,
+    paymentMethod: 'bKash',
+    transactionId: 'BK99X874A2',
+    email: 'zubair.ju48@gmail.com',
+  };
+
+  const html = buildConfirmationHtml(sampleReg);
+  assert.ok(html.includes('JUAS-3.0#1042'));
+  assert.ok(html.includes('Zubair Hossain'));
+  assert.ok(html.includes('21.1K'));
+  assert.ok(html.includes('1050'));
+  assert.ok(html.includes('BK99X874A2'));
+  assert.ok(html.includes('Their Home, Our Responsibility'));
 });

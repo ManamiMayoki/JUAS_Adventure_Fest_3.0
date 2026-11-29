@@ -8,24 +8,28 @@ export const FAQSection = () => {
 
   const faqs = [
     {
-      q: 'Who is eligible to participate in Adventure Fest 3.0?',
-      a: 'Adventure Fest 3.0 is open to university students, college students, outdoor enthusiasts, and registered running squads from all across Bangladesh. You do not need to be a JU student to participate.',
+      q: 'When and where will Adventure Fest 3.0 take place?',
+      a: 'Adventure Fest 3.0 will take place from 28–30 January, 2027 at Jahangirnagar University campus, Savar, Dhaka. Starting and finishing lines for the Half Marathon (21.1K) and 10k Run are at the Central Shaheed Minar.',
     },
     {
-      q: 'Can I register for multiple quest segments?',
-      a: 'Yes! The registration wizard allows combining multiple events (e.g., Marathon + Night Camp + Photography). The system dynamically calculates your total entry fee and issues a single unified QR Mission Pass.',
+      q: 'Who is eligible to register for the Half Marathon (21.1K) and 10k Run?',
+      a: 'Adventure Fest 3.0 is open to all university and college students, seasoned runners, and amateur athletes nationwide. Both JU students (with subsidized campus rates) and general/non-JU participants are warmly welcome.',
     },
     {
-      q: 'How does payment verification work?',
-      a: 'After sending money through bKash, Nagad, or Rocket to the official merchant number, submit your TrxID and Sender Number in Step 4. Your Mission Pass will be generated instantly and marked "Pending Verification". JUAS organizers verify transactions within 2-4 hours.',
+      q: 'How does payment verification and automated confirmation work?',
+      a: 'Send your registration fee directly via bKash (01859277868), Nagad (01348062433), or Bank deposit. Once you submit your Transaction ID and Sender Number, your registration is instantly stored in MongoDB and an automated confirmation email is sent to your registered email address with your digital Mission Pass.',
     },
     {
       q: 'What is included in the registration kit?',
-      a: 'Every registered participant receives an official fest dry-fit t-shirt, custom brass commemorative medal (upon completing their segment), official credentials pass, energy hydration packs, and access to medical stations.',
+      a: 'Every registered runner receives an official fest dry-fit t-shirt, custom commemorative brass medal (upon finishing), RFID timing pass, race bib, hot post-race breakfast, hydration electrolytes, and medical coverage.',
     },
     {
-      q: 'What safety measures and wildlife protocols are in place?',
-      a: 'JUAS coordinates directly with the JU Proctor Office and Medical Center. Paramedics and hydration stations are stationed along the entire 10K perimeter loop. As Jahangirnagar University is an eco-sensitive sanctuary for migratory birds and jackals, strict Leave-No-Trace rules and no-horn policies are enforced.',
+      q: 'Are Google Forms required to sign up?',
+      a: 'No! All registrations are 100% on-site and save directly to MongoDB on our official platform. No external Google Forms or third-party links are used.',
+    },
+    {
+      q: 'What environmental and wildlife protocols are enforced?',
+      a: 'As Jahangirnagar University is an eco-sensitive haven for Siberian migratory birds and Golden Jackals (Foxes), the event motto is "Their Home, Our Responsibility". Strict Leave-No-Trace policies, designated waste collection points, and quiet zones around lakes are strictly maintained.',
     },
   ];
 

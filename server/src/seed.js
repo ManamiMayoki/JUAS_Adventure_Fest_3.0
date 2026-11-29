@@ -1,12 +1,9 @@
 const mongoose = require('mongoose');
 const config = require('./config/env');
 const logger = require('./utils/logger');
-const User = require('./models/User');
 const Segment = require('./models/Segment');
-const BudgetItem = require('./models/BudgetItem');
 const Registration = require('./models/Registration');
-const AuditLog = require('./models/AuditLog');
-const { defaultSegments, defaultBudgetItems } = require('./utils/seedData');
+const { defaultSegments } = require('./utils/seedData');
 const { generateQRCodeDataURL } = require('./utils/qrGenerator');
 
 const seed = async () => {
@@ -18,58 +15,30 @@ const seed = async () => {
     });
     logger.success('[Seed] Connected to database.');
 
-    // 1. Seed Users (Super Admin and Organizer)
-    await User.deleteMany({ email: { $in: [config.seedAdminEmail, config.seedOrganizerEmail, 'runner@ju.ac.bd'] } });
-
-    const admin = await User.create({
-      name: 'JUAS Chief Marshal',
-      email: config.seedAdminEmail,
-      password: config.seedAdminPassword,
-      role: 'super_admin',
-      department: 'JU Adventure Society Lead',
-      university: 'Jahangirnagar University',
-      avatarClass: 'Pathfinder Fox',
-      phone: '01711000001',
-    });
-
-    const organizer = await User.create({
-      name: 'JU Science Club Coordinator',
-      email: config.seedOrganizerEmail,
-      password: config.seedOrganizerPassword,
-      role: 'organizer',
-      department: 'JU Science Club & Logistics',
-      university: 'Jahangirnagar University',
-      avatarClass: 'Skywatcher Bird',
-      phone: '01711000002',
-    });
-
-    logger.success(`[Seed] Seeded Users: \n  - Admin: ${admin.email}\n  - Organizer: ${organizer.email}`);
-
-    // 2. Seed Segments
+    // 1. Seed Segments
     await Segment.deleteMany({});
     const insertedSegments = await Segment.insertMany(defaultSegments);
-    logger.success(`[Seed] Seeded ${insertedSegments.length} event quest segments.`);
+    logger.success(`[Seed] Seeded ${insertedSegments.length} official event segments.`);
 
-    // 3. Seed Budget Items
-    await BudgetItem.deleteMany({});
-    const budgetWithUser = defaultBudgetItems.map((item) => ({
-      ...item,
-      updatedBy: admin.name,
-    }));
-    await BudgetItem.insertMany(budgetWithUser);
-    logger.success(`[Seed] Seeded ${budgetWithUser.length} organizer budget line items.`);
-
-    // 4. Seed Realistic Sample Registrations
+    // 2. Seed Realistic Sample Registrations
     await Registration.deleteMany({});
-    const marathonSeg = insertedSegments.find((s) => s.code === 'MARATHON');
-    const treasureSeg = insertedSegments.find((s) => s.code === 'TREASURE_HUNT');
 
-    const sampleQr = await generateQRCodeDataURL(
+    const sampleQr1 = await generateQRCodeDataURL(
       JSON.stringify({
         id: 'JUAS-3.0#1042',
         name: 'Zubair Hossain',
-        avatar: 'Pathfinder Fox',
+        category: 'Half Marathon (21.1K)',
         status: 'CONFIRMED',
+        fest: 'JUAS Adventure Fest 3.0',
+      })
+    );
+
+    const sampleQr2 = await generateQRCodeDataURL(
+      JSON.stringify({
+        id: 'JUAS-3.0#1099',
+        name: 'Nusrat Jahan Promi',
+        category: '10k Run',
+        status: 'PENDING_VERIFICATION',
         fest: 'JUAS Adventure Fest 3.0',
       })
     );
@@ -77,79 +46,67 @@ const seed = async () => {
     await Registration.create([
       {
         registrationId: 'JUAS-3.0#1042',
+        fullName: 'Zubair Hossain',
+        gender: 'Male',
+        age: 23,
+        mobileNumber: '01712345678',
+        email: 'zubair.ju48@gmail.com',
+        emergencyContact: '01812345678',
+        isJUStudent: 'Yes',
+        department: 'Computer Science & Engineering',
+        batch: '48',
+        runningCategory: '21.1K',
+        tShirtSize: 'L',
+        previousExperience: 'Finished Dhaka Half Marathon 2024',
+        paymentMethod: 'বিকাশ',
+        transactionId: 'BK99X874A2',
+        senderNumber: '01712345678',
+        agreedToRules: true,
+        awareOfFitness: true,
+        allowMediaUse: true,
+        pricingTier: 'early_bird',
+        amountBDT: 1050,
+        paymentStatus: 'confirmed',
+        confirmationEmailSent: true,
+        confirmationEmailSentAt: new Date(),
         avatarClass: 'Pathfinder Fox',
-        leadParticipant: {
-          name: 'Zubair Hossain',
-          email: 'zubair.ju48@gmail.com',
-          phone: '01712345678',
-          university: 'Jahangirnagar University',
-          department: 'Computer Science & Engineering',
-          studentId: 'CSE-48-1092',
-          emergencyContact: '01812345678',
-          tShirtSize: 'L',
-        },
-        squadName: 'Wild Foxes Alpha',
-        segments: [marathonSeg._id, treasureSeg._id],
-        totalFeeBDT: marathonSeg.feeBDT + treasureSeg.feeBDT,
-        payment: {
-          method: 'bKash',
-          transactionId: 'BK99X874A2',
-          senderNumber: '01712345678',
-          amountPaidBDT: marathonSeg.feeBDT + treasureSeg.feeBDT,
-          status: 'verified',
-          verifiedAt: new Date(),
-          verifiedBy: admin.email,
-          verificationNote: 'bKash merchant confirmed',
-        },
-        questLevelStars: 5,
-        qrCodeDataUrl: sampleQr,
+        qrCodeDataUrl: sampleQr1,
       },
       {
         registrationId: 'JUAS-3.0#1099',
+        fullName: 'Nusrat Jahan Promi',
+        gender: 'Female',
+        age: 21,
+        mobileNumber: '01898765432',
+        email: 'nusrat.promi@du.ac.bd',
+        emergencyContact: '01987654321',
+        isJUStudent: 'No',
+        department: '',
+        batch: '',
+        runningCategory: '10k Run',
+        tShirtSize: 'M',
+        previousExperience: 'Regular 5K runner',
+        paymentMethod: 'নগদ',
+        transactionId: 'NG77Y321B9',
+        senderNumber: '01898765432',
+        agreedToRules: true,
+        awareOfFitness: true,
+        allowMediaUse: true,
+        pricingTier: 'early_bird',
+        amountBDT: 999,
+        paymentStatus: 'pending_verification',
+        confirmationEmailSent: false,
         avatarClass: 'Skywatcher Bird',
-        leadParticipant: {
-          name: 'Nusrat Jahan Promi',
-          email: 'nusrat.promi@du.ac.bd',
-          phone: '01898765432',
-          university: 'Dhaka University',
-          department: 'Zoology',
-          studentId: 'DU-ZOO-2022',
-          emergencyContact: '01987654321',
-          tShirtSize: 'M',
-        },
-        squadName: 'Siberian Migrants',
-        segments: [marathonSeg._id],
-        totalFeeBDT: marathonSeg.feeBDT,
-        payment: {
-          method: 'Nagad',
-          transactionId: 'NG77Y321B9',
-          senderNumber: '01898765432',
-          amountPaidBDT: marathonSeg.feeBDT,
-          status: 'pending',
-        },
-        questLevelStars: 4,
-        qrCodeDataUrl: sampleQr,
+        qrCodeDataUrl: sampleQr2,
       },
     ]);
 
-    logger.success('[Seed] Seeded sample participant registrations with verification states.');
-
-    // 5. Initial Audit Log
-    await AuditLog.create({
-      action: 'ORGANIZER_LOGIN',
-      targetId: 'SEED_INITIALIZATION',
-      performerEmail: admin.email,
-      performerRole: admin.role,
-      details: 'System database initialized with Adventure Fest 3.0 quest parameters and budget model.',
-    });
+    logger.success('[Seed] Seeded sample participant registrations.');
 
     console.log('\n======================================================');
     console.log('  JUAS ADVENTURE FEST 3.0 — DATABASE SEED COMPLETE');
-    console.log('======================================================');
-    console.log(`  Admin Email:     ${config.seedAdminEmail}`);
-    console.log(`  Admin Password:  ${config.seedAdminPassword}`);
-    console.log(`  Organizer Email: ${config.seedOrganizerEmail}`);
-    console.log(`  Organizer Pass:  ${config.seedOrganizerPassword}`);
+    console.log('  Event: 28–30 January, 2027 | Jahangirnagar University');
+    console.log('  Tagline: "Their Home, Our Responsibility"');
     console.log('======================================================\n');
 
     process.exit(0);

@@ -1,11 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const registrationController = require('../controllers/registrationController');
-const { protect } = require('../middleware/authMiddleware');
-const { authorize } = require('../middleware/rbacMiddleware');
 const { registrationLimiter } = require('../middleware/rateLimiter');
 const { validate, registrationSchema } = require('../middleware/validationMiddleware');
 
+// Public Open Registration
 router.post(
   '/',
   registrationLimiter,
@@ -13,10 +12,13 @@ router.post(
   registrationController.createRegistration
 );
 
+// Participant lookup by Registration ID, Email, or Transaction ID
 router.get('/lookup', registrationController.lookupRegistration);
 
-// Organizer routes
-router.get('/', protect, authorize('super_admin', 'organizer'), registrationController.getAllRegistrations);
-router.patch('/:id/verify', protect, authorize('super_admin', 'organizer'), registrationController.verifyPayment);
+// Public list of registrations
+router.get('/', registrationController.getAllRegistrations);
+
+// Open payment confirmation trigger (sends confirmation email)
+router.patch('/:id/confirm-payment', registrationController.confirmPayment);
 
 module.exports = router;

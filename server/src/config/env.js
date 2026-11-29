@@ -9,12 +9,31 @@ module.exports = {
   mongoMaxPoolSize: parseInt(process.env.MONGODB_MAX_POOL_SIZE || '50', 10),
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   redisEnabled: process.env.REDIS_ENABLED !== 'false',
-  jwtSecret: process.env.JWT_SECRET || 'fallback_juas_fest_secret_2026',
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   rateLimitWindowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
   rateLimitMax: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000', 10),
-  seedAdminEmail: process.env.SEED_ADMIN_EMAIL || 'admin@juas.org',
-  seedAdminPassword: process.env.SEED_ADMIN_PASSWORD || 'AdventureFest2026!',
-  seedOrganizerEmail: process.env.SEED_ORGANIZER_EMAIL || 'organizer@juas.org',
-  seedOrganizerPassword: process.env.SEED_ORGANIZER_PASSWORD || 'WildQuest2026!',
+  
+  // Official Event Info & Contacts
+  eventTitle: 'ADVENTURE FEST 3.0',
+  eventTagline: 'Their Home, Our Responsibility',
+  eventDates: '28–30 January, 2027',
+  contactEmail: 'connect.juas@gmail.com',
+  presidentPhone: '+880 1705-714078',
+  gsPhone: '+880 1315-605260',
+
+  // Official Payment Numbers
+  bkashNumber: process.env.BKASH_NUMBER || '01859277868',
+  nagadNumber: process.env.NAGAD_NUMBER || '01348062433',
+  bankDetails: process.env.BANK_DETAILS || 'Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Branch: Savar Branch',
+
+  // Early Bird Pricing Schedule (1st Week Window)
+  earlyBirdEndDate: process.env.EARLY_BIRD_END_DATE || '2027-01-15T23:59:59+06:00',
+
+  // Email & SMTP Configuration
+  smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+  smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+  smtpSecure: process.env.SMTP_SECURE === 'true',
+  smtpUser: process.env.SMTP_USER || 'connect.juas@gmail.com',
+  smtpPass: process.env.SMTP_PASS || '',
+  emailFrom: process.env.EMAIL_FROM || '"JUAS Adventure Fest 3.0" <connect.juas@gmail.com>',
+  autoSendOnSubmit: process.env.AUTO_SEND_ON_SUBMIT !== 'false', // Default true: auto-send email on registration receipt
 };
