@@ -8,8 +8,6 @@ import { RulebookModal } from './components/missions/RulebookModal';
 import { CampusMapSchedule } from './components/schedule/CampusMapSchedule';
 import { MemoriesGallery } from './components/gallery/MemoriesGallery';
 import { IndividualRegistrationModal } from './components/registration/IndividualRegistrationModal';
-import { RegistrationWizard } from './components/registration/RegistrationWizard';
-import { LeaderboardFeed } from './components/leaderboard/LeaderboardFeed';
 import { FAQSection } from './components/faq/FAQSection';
 import { CampusRadar } from './components/hud/CampusRadar';
 import { Footer } from './components/layout/Footer';
@@ -55,12 +53,6 @@ export function App() {
 
         {/* Memories & Legacy Gallery Section (JUAS Archive + Previous Sponsors) */}
         <MemoriesGallery />
-
-        {/* Direct MongoDB 3-Step Registration Wizard with Automated Email Confirmation */}
-        <RegistrationWizard />
-
-        {/* Live Leaderboard & Announcements Feed */}
-        <LeaderboardFeed />
 
         {/* Knowledge Base & FAQs */}
         <FAQSection />

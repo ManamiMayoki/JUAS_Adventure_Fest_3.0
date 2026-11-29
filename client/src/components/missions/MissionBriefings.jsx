@@ -268,8 +268,12 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                   </button>
 
                   <a
-                    href="#register"
-                    onClick={() => toggleSelectSegment(segment)}
+                    href="#register-segments"
+                    onClick={() => {
+                      playClick();
+                      const el = document.getElementById('register-segments');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
                     className="flex-1 py-2.5 px-3 rounded-xl text-xs font-display font-bold flex items-center justify-center gap-1.5 transition-all bg-gradient-to-r from-[#00E5FF] to-[#FF9E00] text-[#0B0F19] hover:opacity-95"
                   >
                     <span>Register Track</span>
