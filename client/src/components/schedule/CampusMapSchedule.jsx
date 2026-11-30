@@ -106,9 +106,9 @@ export const CampusMapSchedule = () => {
     },
     {
       time: '06:30 PM – 10:00 PM',
-      title: 'Grand Cultural Night & Concert',
+      title: 'Grand Cultural Night',
       location: 'Selim Al Deen Muktomoncho',
-      desc: 'Celebration of youth, nature, and adventure with live musical performances and campus fellowship under the winter stars.',
+      desc: 'Celebration of youth, nature, and adventure with live cultural performances and campus fellowship under the winter stars.',
       tag: 'GALA',
     },
   ];
@@ -165,9 +165,9 @@ export const CampusMapSchedule = () => {
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs font-mono font-bold text-[#FF2A85]">CEREMONY & CONCERT</div>
+              <div className="text-xs font-mono font-bold text-[#FF2A85]">CEREMONY & CULTURAL NIGHT</div>
               <div className="font-display font-bold text-white text-sm mt-0.5">Selim Al Deen Muktomoncho</div>
-              <p className="text-[11px] text-slate-400 mt-1">Podium prize distribution and grand open-air cultural concert.</p>
+              <p className="text-[11px] text-slate-400 mt-1">Podium prize distribution and grand cultural night celebration.</p>
             </div>
           </div>
         </div>
@@ -177,7 +177,7 @@ export const CampusMapSchedule = () => {
           {[
             { day: 1, label: 'DAY 1: 28 JAN 2027', sub: 'Inauguration, Expo & Treasure Hunt' },
             { day: 2, label: 'DAY 2: 29 JAN 2027', sub: 'Maze Finals, Seminar & Gear Expo' },
-            { day: 3, label: 'DAY 3: 30 JAN 2027', sub: '21.1K & 10k Run + Grand Concert' },
+            { day: 3, label: 'DAY 3: 30 JAN 2027', sub: '21.1K & 10k Run' },
           ].map((d) => (
             <button
               key={d.day}
