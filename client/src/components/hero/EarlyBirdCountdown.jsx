@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Zap } from 'lucide-react';
+import { getEarlyBirdTarget } from '../../utils/earlyBird';
 
 export const EarlyBirdCountdown = ({ onStatusChange }) => {
-  // Configured Early Bird End Date
-  const targetDateStr = import.meta.env.VITE_EARLY_BIRD_END_DATE || '2027-01-15T23:59:59+06:00';
-  const targetDate = new Date(targetDateStr).getTime();
+  // Configured 7-Day Early Bird Window
+  const targetDate = getEarlyBirdTarget();
 
   const calculateTimeLeft = () => {
     const now = new Date().getTime();

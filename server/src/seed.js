@@ -65,7 +65,7 @@ const seed = async () => {
         awareOfFitness: true,
         allowMediaUse: true,
         pricingTier: 'early_bird',
-        amountBDT: 1050,
+        amountBDT: 1099,
         paymentStatus: 'confirmed',
         confirmationEmailSent: true,
         confirmationEmailSentAt: new Date(),

@@ -21,6 +21,7 @@ import api from '../../services/api';
 import { useAudio } from '../../context/AudioContext';
 import { useQuest } from '../../context/QuestContext';
 import { MissionPassTicket } from './MissionPassTicket';
+import { checkIsEarlyBird } from '../../utils/earlyBird';
 
 export const RegistrationWizard = () => {
   const [step, setStep] = useState(1);
@@ -77,22 +78,22 @@ export const RegistrationWizard = () => {
   });
 
   // Calculate dynamic pricing
-  const targetDateStr = import.meta.env.VITE_EARLY_BIRD_END_DATE || '2027-01-15T23:59:59+06:00';
-  const isEarlyBird = new Date() <= new Date(targetDateStr);
+  const isEarlyBird = checkIsEarlyBird();
 
   const calculateFee = () => {
+    const isJU = formData.isJUStudent === 'Yes';
     if (formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
-        return formData.isJUStudent === 'Yes' ? 1050 : 1099;
+        return 1099; // Early Bird: Campus ৳1,099 | General ৳1,099
       } else {
-        return formData.isJUStudent === 'Yes' ? 1099 : 1299;
+        return isJU ? 1199 : 1299; // Regular: Campus ৳1,199 | General ৳1,299
       }
     } else {
       // 10k Run
       if (isEarlyBird) {
-        return formData.isJUStudent === 'Yes' ? 899 : 999;
+        return isJU ? 899 : 999; // Early Bird: Campus ৳899 | General ৳999
       } else {
-        return formData.isJUStudent === 'Yes' ? 999 : 1199;
+        return isJU ? 999 : 1199; // Regular: Campus ৳999 | General ৳1,199
       }
     }
   };
@@ -490,11 +491,13 @@ export const RegistrationWizard = () => {
                     onChange={(e) => setFormData({ ...formData, tShirtSize: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none font-mono"
                   >
+                    <option value="XS">XS (Chest 34")</option>
                     <option value="S">S (Chest 36")</option>
                     <option value="M">M (Chest 38")</option>
                     <option value="L">L (Chest 40")</option>
                     <option value="XL">XL (Chest 42")</option>
                     <option value="XXL">XXL (Chest 44")</option>
+                    <option value="3XL">3XL (Chest 46")</option>
                   </select>
                 </div>
 

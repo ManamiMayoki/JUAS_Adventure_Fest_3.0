@@ -9,11 +9,11 @@ const defaultSegments = [
     difficulty: 'Elite',
     squadMin: 1,
     squadMax: 1,
-    feeBDT: 1050,
+    feeBDT: 1099,
     totalSlots: 400,
     registeredSlots: 156,
     status: 'open',
-    scheduleTime: 'Day 2 (29 Jan 2027) // 06:00 AM',
+    scheduleTime: 'Day 3 (30 Jan 2027) // 06:00 AM',
     location: 'Central Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho',
     iconName: 'Footprints',
     rules: [
@@ -37,7 +37,7 @@ const defaultSegments = [
     totalSlots: 500,
     registeredSlots: 218,
     status: 'open',
-    scheduleTime: 'Day 2 (29 Jan 2027) // 06:45 AM',
+    scheduleTime: 'Day 3 (30 Jan 2027) // 06:45 AM',
     location: 'Shaheed Minar → Chowrongi → Chobi Chattar → Muktomoncho Loop',
     iconName: 'Flame',
     rules: [

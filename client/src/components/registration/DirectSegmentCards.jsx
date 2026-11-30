@@ -1,12 +1,12 @@
 import React from 'react';
 import { Compass, Footprints, Flame, ArrowRight, ShieldCheck, Zap, Sparkles } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
+import { checkIsEarlyBird } from '../../utils/earlyBird';
 
 export const DirectSegmentCards = ({ onSelectSegment }) => {
   const { playClick, playLevelUp } = useAudio();
 
-  const targetDateStr = import.meta.env.VITE_EARLY_BIRD_END_DATE || '2027-01-15T23:59:59+06:00';
-  const isEarlyBird = new Date() <= new Date(targetDateStr);
+  const isEarlyBird = checkIsEarlyBird();
 
   const segments = [
     {
@@ -78,8 +78,8 @@ export const DirectSegmentCards = ({ onSelectSegment }) => {
                     >
                       {segment.badge}
                     </span>
-                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">
-                      28–30 JAN 2027
+                    <span className="text-[10px] font-mono font-bold text-[#FF9E00] uppercase">
+                      30 JAN 2027
                     </span>
                   </div>
 

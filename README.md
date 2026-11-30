@@ -28,7 +28,7 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 
 | Running Category | Participant Type | Early Bird Fee (1st Week) | Regular Fee (After 1st Week) |
 | :--- | :--- | :--- | :--- |
-| **Half Marathon (21.1K)** | **Campus (JU Student)** | **৳ 1,050** | **৳ 1,099** |
+| **Half Marathon (21.1K)** | **Campus (JU Student)** | **৳ 1,099** | **৳ 1,199** |
 | **Half Marathon (21.1K)** | **General / Non-JU** | **৳ 1,099** | **৳ 1,299** |
 | **10k Run** | **Campus (JU Student)** | **৳ 899** | **৳ 999** |
 | **10k Run** | **General / Non-JU** | **৳ 999** | **৳ 1,199** |
@@ -48,8 +48,8 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 ## 📅 3-Day Quest Schedule (28–30 Jan 2027)
 
 - **Day 1 (28 Jan 2027):** Inauguration & Colorful Campus Rally (ending at Zahir Raihan Auditorium), 3-Day Photography Exhibition & Travel Story Competition, Annual Magazine Unveiling, **Treasure Hunt (Preliminary Round)**, Outdoor Life-Skills Workshop, and Adventure Gear Display.
-- **Day 2 (29 Jan 2027):** **Half Marathon (21.1K)** & **10k Run** (Route: Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho), and **Maze Run (Treasure Hunt Final Round)**.
-- **Day 3 (30 Jan 2027):** Open Discussion & Adventure Seminar (guests: Mountaineer Ikramul Hasan Shakil, Babar Ali, Intiaz Mahmud), Prize Giving Ceremony, and Grand Cultural Night & Concert.
+- **Day 2 (29 Jan 2027):** Open Discussion & Adventure Seminar (guests: Mountaineer Ikramul Hasan Shakil, Babar Ali, Intiaz Mahmud), **Maze Run (Treasure Hunt Final Round)**, and Marathon Runner Expo & BIB Kit Collection.
+- **Day 3 (30 Jan 2027):** **Half Marathon (21.1K)** & **10k Run** (Flag-off 06:00 AM at Central Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho), Grand Prize Giving Ceremony, and Cultural Night & Concert.
 
 ### Official Contacts
 - **Official Email:** `connect.juas@gmail.com`

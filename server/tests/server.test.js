@@ -30,7 +30,7 @@ test('Confirmation Email HTML template builder generates complete content', asyn
     isJUStudent: 'Yes',
     department: 'CSE',
     batch: '48',
-    amountBDT: 1050,
+    amountBDT: 1099,
     paymentMethod: 'bKash',
     transactionId: 'BK99X874A2',
     email: 'zubair.ju48@gmail.com',
@@ -40,7 +40,7 @@ test('Confirmation Email HTML template builder generates complete content', asyn
   assert.ok(html.includes('JUAS-3.0#1042'));
   assert.ok(html.includes('Zubair Hossain'));
   assert.ok(html.includes('21.1K'));
-  assert.ok(html.includes('1050'));
+  assert.ok(html.includes('1099'));
   assert.ok(html.includes('BK99X874A2'));
   assert.ok(html.includes('Their Home, Our Responsibility'));
 });

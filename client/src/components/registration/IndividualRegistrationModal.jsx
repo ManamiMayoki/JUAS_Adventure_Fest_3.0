@@ -18,6 +18,7 @@ import api from '../../services/api';
 import { useAudio } from '../../context/AudioContext';
 import { useQuest } from '../../context/QuestContext';
 import { MissionPassTicket } from './MissionPassTicket';
+import { checkIsEarlyBird } from '../../utils/earlyBird';
 
 export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = '10k Run' }) => {
   const { playClick, playLevelUp } = useAudio();
@@ -30,9 +31,8 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
   const [copiedNumber, setCopiedNumber] = useState('');
   const [successData, setSuccessData] = useState(null);
 
-  // Early Bird Check
-  const targetDateStr = import.meta.env.VITE_EARLY_BIRD_END_DATE || '2027-01-15T23:59:59+06:00';
-  const isEarlyBird = new Date() <= new Date(targetDateStr);
+  // 7-Day Early Bird Check
+  const isEarlyBird = checkIsEarlyBird();
 
   // Form State
   const [formData, setFormData] = useState({

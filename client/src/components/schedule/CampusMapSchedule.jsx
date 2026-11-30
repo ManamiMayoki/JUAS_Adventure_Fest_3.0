@@ -46,6 +46,30 @@ export const CampusMapSchedule = () => {
 
   const timelineDay2 = [
     {
+      time: '10:00 AM – 01:00 PM',
+      title: 'Open Discussion & Adventure Seminar',
+      location: 'Zahir Raihan Auditorium',
+      desc: 'Keynote interactive talks with legendary mountaineers and adventurers including Ikramul Hasan Shakil, Babar Ali, and Intiaz Mahmud.',
+      tag: 'SEMINAR',
+    },
+    {
+      time: '02:00 PM – 05:00 PM',
+      title: 'Maze Run (Treasure Hunt Final Round)',
+      location: 'Campus Forest Maze & Selim Al Deen Muktomoncho Arena',
+      desc: 'Final showdown for qualified treasure hunt squads navigating complex obstacles and time-locked cipher stages.',
+      tag: 'FINALS',
+    },
+    {
+      time: '04:00 PM – 07:00 PM',
+      title: 'Marathon Runner Expo & RFID BIB Kit Collection',
+      location: 'Central Shaheed Minar Pavilion',
+      desc: 'Official check-in, runner kit distribution, dry-fit t-shirt collection, and pre-race technical briefing for all 21.1K and 10k Run athletes.',
+      tag: 'RUNNER EXPO',
+    },
+  ];
+
+  const timelineDay3 = [
+    {
       time: '05:30 AM – 06:00 AM',
       title: 'Marathon Reporting & RFID Timing Chip Check-in',
       location: 'Central Shaheed Minar Ground',
@@ -72,23 +96,6 @@ export const CampusMapSchedule = () => {
       location: 'Central Shaheed Minar Pavilion',
       desc: 'Nutritious hot breakfast and custom brass medals awarded to all official 21.1K & 10k Run finishers.',
       tag: 'CEREMONY',
-    },
-    {
-      time: '02:00 PM – 05:00 PM',
-      title: 'Maze Run (Treasure Hunt Final Round)',
-      location: 'Campus Forest Maze & Selim Al Deen Muktomoncho Arena',
-      desc: 'Final showdown for qualified treasure hunt squads navigating complex obstacles and time-locked cipher stages.',
-      tag: 'FINALS',
-    },
-  ];
-
-  const timelineDay3 = [
-    {
-      time: '10:00 AM – 01:00 PM',
-      title: 'Open Discussion & Adventure Seminar',
-      location: 'Zahir Raihan Auditorium',
-      desc: 'Keynote interactive talks with legendary mountaineers and adventurers including Ikramul Hasan Shakil, Babar Ali, and Intiaz Mahmud.',
-      tag: 'SEMINAR',
     },
     {
       time: '03:30 PM – 06:00 PM',
@@ -169,8 +176,8 @@ export const CampusMapSchedule = () => {
         <div className="flex justify-center gap-3 mb-10 flex-wrap">
           {[
             { day: 1, label: 'DAY 1: 28 JAN 2027', sub: 'Inauguration, Expo & Treasure Hunt' },
-            { day: 2, label: 'DAY 2: 29 JAN 2027', sub: '21.1K & 10k Run + Maze Finals' },
-            { day: 3, label: 'DAY 3: 30 JAN 2027', sub: 'Seminar, Prize Giving & Concert' },
+            { day: 2, label: 'DAY 2: 29 JAN 2027', sub: 'Maze Finals, Seminar & Gear Expo' },
+            { day: 3, label: 'DAY 3: 30 JAN 2027', sub: '21.1K & 10k Run + Grand Concert' },
           ].map((d) => (
             <button
               key={d.day}

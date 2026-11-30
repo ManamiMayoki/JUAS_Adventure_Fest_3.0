@@ -113,8 +113,8 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                     Half Marathon (21.1K)
                   </td>
                   <td className="py-3 px-3">Campus (JU Student)</td>
-                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,050</td>
-                  <td className="py-3 px-3 text-slate-400">৳ 1,099</td>
+                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,099</td>
+                  <td className="py-3 px-3 text-slate-400">৳ 1,199</td>
                 </tr>
                 <tr className="hover:bg-[#182035]/50 transition-colors">
                   <td className="py-3 px-3 font-bold text-white flex items-center gap-1.5">
