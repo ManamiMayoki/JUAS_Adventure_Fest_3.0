@@ -57,7 +57,7 @@ export function App() {
         {/* 3-Day Campus Map & Event Schedule (28–30 Jan 2027) */}
         <CampusMapSchedule />
 
-        {/* Memories & Legacy Gallery Section (JUAS Archive + Previous Sponsors) */}
+        {/* Memories & Legacy Gallery Section (JUAS Archive) */}
         <MemoriesGallery />
 
         {/* Interactive Spirit Class Recon Game (Placed Before FAQ) */}
