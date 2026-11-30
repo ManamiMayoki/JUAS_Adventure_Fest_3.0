@@ -10,19 +10,6 @@ export const DirectSegmentCards = ({ onSelectSegment }) => {
 
   const segments = [
     {
-      id: 'Treasure Hunt',
-      title: 'Treasure Hunt',
-      badge: 'INDIVIDUAL QUEST',
-      icon: Compass,
-      accent: '#00E5FF',
-      overview: 'Day 1 Preliminary Clue Hunt + Day 2 Final Maze Run at JU Campus. Solve encrypted ciphers and conquer campus ruins.',
-      feeInfo: [
-        { type: 'Campus (JU)', early: '৳ 350', regular: '৳ 450' },
-        { type: 'General', early: '৳ 450', regular: '৳ 550' },
-      ],
-      tagline: 'Cryptic Ciphers & Maze Run',
-    },
-    {
       id: 'Half Marathon (21.1K)',
       title: 'Half Marathon (21.1K)',
       badge: 'INDIVIDUAL QUEST // 21.1K',
@@ -30,7 +17,7 @@ export const DirectSegmentCards = ({ onSelectSegment }) => {
       accent: '#FF9E00',
       overview: 'Endurance across perimeter lake corridors and botanical reserves. RFID chip timing, brass medals, and finisher feast.',
       feeInfo: [
-        { type: 'Campus (JU)', early: '৳ 1,050', regular: '৳ 1,099' },
+        { type: 'Campus (JU)', early: '৳ 1,099', regular: '৳ 1,199' },
         { type: 'General', early: '৳ 1,099', regular: '৳ 1,299' },
       ],
       tagline: '21.1 KM Campus Perimeter Loop',
@@ -63,12 +50,12 @@ export const DirectSegmentCards = ({ onSelectSegment }) => {
             CHOOSE YOUR QUEST // <span className="text-neon-sunset">INDIVIDUAL REGISTRATION</span>
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Select your preferred individual challenge below. Click <strong>Register Now</strong> to open the direct registration modal with instant bKash/Nagad verification and email confirmation.
+            Select your preferred individual challenge below (Half Marathon 21.1K or 10k Run). Click <strong>Register Now</strong> to open the direct registration modal with instant bKash/Nagad verification and automated email confirmation.
           </p>
         </div>
 
-        {/* 3 Individual Segment Cards Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 2 Individual Running Segment Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 max-w-5xl mx-auto gap-6 sm:gap-8">
           {segments.map((segment) => {
             const Icon = segment.icon;
             return (

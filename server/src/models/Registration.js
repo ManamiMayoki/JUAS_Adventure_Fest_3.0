@@ -76,7 +76,7 @@ const registrationSchema = new mongoose.Schema(
     },
     tShirtSize: {
       type: String,
-      enum: ['S', 'M', 'L', 'XL', 'XXL'],
+      enum: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'],
       required: true,
       default: 'L',
     },
@@ -142,6 +142,13 @@ const registrationSchema = new mongoose.Schema(
       default: false,
     },
     confirmationEmailSentAt: {
+      type: Date,
+    },
+    googleSheetSynced: {
+      type: Boolean,
+      default: false,
+    },
+    googleSheetSyncedAt: {
       type: Date,
     },
     avatarClass: {

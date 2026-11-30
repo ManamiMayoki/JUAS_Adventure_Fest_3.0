@@ -83,24 +83,19 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
   // Dynamic fee calculation
   const calculatePayableFee = () => {
-    if (selectedSegment === 'Treasure Hunt') {
-      return isEarlyBird
-        ? formData.isJUStudent === 'Yes' ? 350 : 450
-        : formData.isJUStudent === 'Yes' ? 450 : 550;
-    }
-
+    const isJU = formData.isJUStudent === 'Yes';
     if (selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
-        return formData.isJUStudent === 'Yes' ? 1050 : 1099;
+        return 1099; // Early Bird: Campus ৳1,099 | General ৳1,099
       }
-      return formData.isJUStudent === 'Yes' ? 1099 : 1299;
+      return isJU ? 1199 : 1299; // Regular: Campus ৳1,199 | General ৳1,299
     }
 
     // 10k Run / 10.5k
     if (isEarlyBird) {
-      return formData.isJUStudent === 'Yes' ? 899 : 999;
+      return isJU ? 899 : 999; // Early Bird: Campus ৳899 | General ৳999
     }
-    return formData.isJUStudent === 'Yes' ? 999 : 1199;
+    return isJU ? 999 : 1199; // Regular: Campus ৳999 | General ৳1,199
   };
 
   const payableFee = calculatePayableFee();
@@ -160,7 +155,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
         isJUStudent: formData.isJUStudent,
         department: formData.department.trim(),
         batch: formData.batch.trim(),
-        runningCategory: selectedSegment === 'Treasure Hunt' ? 'N/A' : (formData.runningCategory === '21.1K' ? '21.1K' : '10k Run'),
+        runningCategory: selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K' ? '21.1K' : '10k Run',
         tShirtSize: formData.tShirtSize,
         previousExperience: formData.previousExperience.trim(),
         paymentMethod: formData.paymentMethod,
@@ -247,9 +242,8 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 <label className="block text-xs font-mono font-bold text-slate-300 uppercase mb-2">
                   1. Selected Segment / Event:
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {[
-                    { id: 'Treasure Hunt', label: 'Treasure Hunt', icon: Compass },
                     { id: 'Half Marathon (21.1K)', label: 'Half Marathon (21.1K)', icon: Footprints },
                     { id: '10k Run', label: '10k Run', icon: Flame },
                   ].map((seg) => {
@@ -443,41 +437,39 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   </div>
                 )}
 
-                {/* Running Category (for half marathon / 10k run) */}
-                {selectedSegment !== 'Treasure Hunt' && (
-                  <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Running Category *
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        { code: '10.5k', label: '10.5k Run' },
-                        { code: '21.1K', label: '21.1K Half Marathon' },
-                      ].map((cat) => (
-                        <button
-                          type="button"
-                          key={cat.code}
-                          onClick={() => {
-                            playClick();
-                            setFormData({ ...formData, runningCategory: cat.code });
-                            if (cat.code === '21.1K') {
-                              setSelectedSegment('Half Marathon (21.1K)');
-                            } else {
-                              setSelectedSegment('10k Run');
-                            }
-                          }}
-                          className={`py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
-                            formData.runningCategory === cat.code
-                              ? 'bg-[#FF9E00] text-[#0B0F19] border-[#FF9E00]'
-                              : 'bg-[#0B0F19] text-slate-300 border-[#2A3655]'
-                          }`}
-                        >
-                          {cat.label}
-                        </button>
-                      ))}
-                    </div>
+                {/* Running Category */}
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Running Category *
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { code: '10.5k', label: '10k Run' },
+                      { code: '21.1K', label: 'Half Marathon (21.1K)' },
+                    ].map((cat) => (
+                      <button
+                        type="button"
+                        key={cat.code}
+                        onClick={() => {
+                          playClick();
+                          setFormData({ ...formData, runningCategory: cat.code });
+                          if (cat.code === '21.1K') {
+                            setSelectedSegment('Half Marathon (21.1K)');
+                          } else {
+                            setSelectedSegment('10k Run');
+                          }
+                        }}
+                        className={`py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
+                          formData.runningCategory === cat.code || (cat.code === '21.1K' && selectedSegment === 'Half Marathon (21.1K)') || (cat.code === '10.5k' && selectedSegment === '10k Run')
+                            ? 'bg-[#FF9E00] text-[#0B0F19] border-[#FF9E00]'
+                            : 'bg-[#0B0F19] text-slate-300 border-[#2A3655]'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
                   </div>
-                )}
+                </div>
 
                 {/* T-Shirt Size & Previous Experience */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -490,11 +482,13 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       onChange={(e) => setFormData({ ...formData, tShirtSize: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none font-mono"
                     >
+                      <option value="XS">XS (Chest 34")</option>
                       <option value="S">S (Chest 36")</option>
                       <option value="M">M (Chest 38")</option>
                       <option value="L">L (Chest 40")</option>
                       <option value="XL">XL (Chest 42")</option>
                       <option value="XXL">XXL (Chest 44")</option>
+                      <option value="3XL">3XL (Chest 46")</option>
                     </select>
                   </div>
 

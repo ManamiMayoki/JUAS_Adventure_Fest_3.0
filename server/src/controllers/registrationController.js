@@ -1,6 +1,7 @@
 const Registration = require('../models/Registration');
 const { generateQRCodeDataURL } = require('../utils/qrGenerator');
 const { sendConfirmationEmail } = require('../utils/emailService');
+const { syncRegistration } = require('../services/googleSheetService');
 const { getClient } = require('../config/redis');
 const config = require('../config/env');
 const logger = require('../utils/logger');
@@ -13,31 +14,35 @@ const generateRegistrationCode = () => {
 
 /**
  * Calculate dynamic fee based on category, JU status, and early bird window
+ * Half Marathon 21.1K:
+ *   Early Bird: Campus ৳1,099 | General ৳1,099
+ *   Regular:    Campus ৳1,199 | General ৳1,299
+ * 10k Run:
+ *   Early Bird: Campus ৳899   | General ৳999
+ *   Regular:    Campus ৳999   | General ৳1,199
  */
 const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmount) => {
   const isEarlyBird = new Date() <= new Date(config.earlyBirdEndDate);
   const tier = isEarlyBird ? 'early_bird' : 'regular';
+  const isJU = isJUStudent === 'Yes';
 
-  if (selectedSegment === 'Treasure Hunt') {
-    const amount = customAmount && customAmount > 0 
-      ? customAmount 
-      : (isEarlyBird ? (isJUStudent === 'Yes' ? 350 : 450) : (isJUStudent === 'Yes' ? 450 : 550));
-    return { amount, tier };
+  if (customAmount && customAmount > 0) {
+    return { amount: customAmount, tier };
   }
 
   let amount = 999;
   if (runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)') {
     if (isEarlyBird) {
-      amount = isJUStudent === 'Yes' ? 1050 : 1099;
+      amount = 1099; // Campus ৳1,099 | General ৳1,099
     } else {
-      amount = isJUStudent === 'Yes' ? 1099 : 1299;
+      amount = isJU ? 1199 : 1299; // Campus ৳1,199 | General ৳1,299
     }
   } else {
     // 10k Run / 10.5k
     if (isEarlyBird) {
-      amount = isJUStudent === 'Yes' ? 899 : 999;
+      amount = isJU ? 899 : 999; // Campus ৳899 | General ৳999
     } else {
-      amount = isJUStudent === 'Yes' ? 999 : 1199;
+      amount = isJU ? 999 : 1199; // Campus ৳999 | General ৳1,199
     }
   }
 
@@ -167,6 +172,17 @@ exports.createRegistration = async (req, res, next) => {
         })
         .catch((err) => logger.warn(`[Auto-Email Warning] ${err.message}`));
     }
+
+    // 9. Sync registration to Google Sheet
+    syncRegistration(registration)
+      .then(async (result) => {
+        if (result && result.success && !result.pendingWebhook) {
+          registration.googleSheetSynced = true;
+          registration.googleSheetSyncedAt = new Date();
+          await registration.save();
+        }
+      })
+      .catch((err) => logger.warn(`[Google Sheet Sync Warning] ${err.message}`));
 
     // Invalidate analytics cache
     const cache = getClient();
