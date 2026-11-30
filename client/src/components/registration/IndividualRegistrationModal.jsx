@@ -203,9 +203,9 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
         <div className="p-5 sm:p-6 bg-[#121829] border-b border-[#2A3655] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
-              src="/logos/fest-logo.jpeg"
-              alt="JUAS Fest 3.0"
-              className="w-10 h-10 rounded-xl object-cover border border-[#00E5FF]/40 shadow-[0_0_12px_rgba(0,229,255,0.3)]"
+              src="/juas-logo.png"
+              alt="JUAS Emblem"
+              className="w-10 h-10 object-contain drop-shadow-[0_0_12px_rgba(0,229,255,0.4)]"
             />
             <div>
               <div className="text-[10px] font-mono font-bold tracking-widest text-[#00E5FF] uppercase">

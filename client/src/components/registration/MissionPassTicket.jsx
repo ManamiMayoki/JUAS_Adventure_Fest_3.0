@@ -65,9 +65,9 @@ export const MissionPassTicket = ({ registration, onReset }) => {
         <div className="p-6 sm:p-8 bg-[#121829] border-b border-[#2A3655] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img
-              src="/assets/logos/fest-emblem.svg"
-              alt="Fest Emblem"
-              className="w-12 h-12 object-contain drop-shadow-[0_0_10px_#FF9E00]"
+              src="/juas-logo.png"
+              alt="JUAS Emblem"
+              className="w-12 h-12 object-contain drop-shadow-[0_0_12px_rgba(0,229,255,0.4)]"
             />
             <div>
               <div className="text-[11px] font-mono text-[#00E5FF] uppercase font-bold tracking-widest">

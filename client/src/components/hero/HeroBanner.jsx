@@ -20,17 +20,12 @@ export const HeroBanner = ({ onOpenRegisterModal }) => {
 
       {/* Content Container */}
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
-        {/* Official Logo Showcase */}
-        <div className="flex items-center justify-center gap-3.5 mb-4">
+        {/* Official JUAS Logo Before Title */}
+        <div className="flex items-center justify-center mb-3">
           <img
-            src="/logos/fest-logo.jpeg"
-            alt="Adventure Fest 3.0"
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#00E5FF]/60 shadow-[0_0_20px_rgba(0,229,255,0.4)] backdrop-blur-md hover:scale-105 transition-transform"
-          />
-          <img
-            src="/logos/fest-logo2.jpeg"
-            alt="JUAS Wildlife Emblem"
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#FF9E00]/60 shadow-[0_0_20px_rgba(255,158,0,0.4)] backdrop-blur-md hover:scale-105 transition-transform"
+            src="/juas-logo.png"
+            alt="JUAS Official Emblem"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-[0_0_25px_rgba(0,229,255,0.45)] hover:scale-105 transition-transform"
           />
         </div>
 

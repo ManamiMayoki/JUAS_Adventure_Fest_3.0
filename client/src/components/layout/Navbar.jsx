@@ -25,9 +25,9 @@ export const Navbar = ({ onOpenLookupModal, onOpenRegisterModal }) => {
           className="flex items-center gap-2.5 select-none shrink-0 group"
         >
           <img
-            src="/logos/fest-logo.jpeg"
-            alt="Adventure Fest 3.0"
-            className="w-9 h-9 rounded-xl object-cover border border-[#00E5FF]/40 shadow-[0_0_12px_rgba(0,229,255,0.3)] group-hover:border-[#FF9E00]/60 transition-colors"
+            src="/juas-logo.png"
+            alt="JUAS Adventure Fest 3.0"
+            className="w-9 h-9 object-contain drop-shadow-[0_0_12px_rgba(0,229,255,0.4)] group-hover:scale-105 transition-transform"
           />
           <div className="flex items-center gap-2">
             <span className="font-display font-black text-base sm:text-lg tracking-tight text-white hover:text-[#00E5FF] transition-colors">

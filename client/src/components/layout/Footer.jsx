@@ -10,14 +10,9 @@ export const Footer = () => {
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src="/logos/fest-logo.jpeg"
-                alt="Adventure Fest 3.0 Logo"
-                className="w-10 h-10 rounded-xl object-cover border border-[#00E5FF]/40 shadow-[0_0_12px_rgba(0,229,255,0.3)]"
-              />
-              <img
-                src="/logos/fest-logo2.jpeg"
-                alt="JUAS Wildlife Emblem"
-                className="w-10 h-10 rounded-xl object-cover border border-[#FF9E00]/40 shadow-[0_0_12px_rgba(255,158,0,0.3)]"
+                src="/juas-logo.png"
+                alt="JUAS Official Logo"
+                className="w-12 h-12 object-contain drop-shadow-[0_0_12px_rgba(0,229,255,0.4)]"
               />
               <div>
                 <span className="font-display font-black text-lg text-white block">

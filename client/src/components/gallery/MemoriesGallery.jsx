@@ -137,18 +137,6 @@ const GALLERY_ITEMS = [
   },
 ];
 
-const PREVIOUS_SPONSORS = [
-  { name: 'Septex', role: 'Official Apparel Partner' },
-  { name: 'Aktive+', role: 'Hydration & Nutrition' },
-  { name: 'Tackyte', role: 'Technical Gear' },
-  { name: 'Outdoors BD', role: 'Adventure Equipment' },
-  { name: 'Bombay Sweets', role: 'Refreshment Partner' },
-  { name: 'Everest', role: 'Expedition Partner' },
-  { name: 'Channel 24', role: 'Broadcast Media' },
-  { name: 'Sunquick', role: 'Beverage Partner' },
-  { name: 'Bruvana', role: 'Energy Drink' },
-];
-
 export const MemoriesGallery = () => {
   const [activeCategory, setActiveCategory] = useState('All Memories');
   const [selectedImage, setSelectedImage] = useState(null);
@@ -315,34 +303,6 @@ export const MemoriesGallery = () => {
             </div>
           </div>
         )}
-
-        {/* Previous Sponsors & Partners Strip */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#121829]/70 border border-[#2A3655] backdrop-blur-md">
-          <div className="text-center mb-6">
-            <span className="text-xs font-mono text-[#FF9E00] uppercase font-bold tracking-widest block mb-1">
-              ESTEEMED COLLABORATORS
-            </span>
-            <h4 className="font-display font-bold text-xl text-white">
-              Previous Sponsors & Partners
-            </h4>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
-            {PREVIOUS_SPONSORS.map((sponsor) => (
-              <div
-                key={sponsor.name}
-                className="p-3.5 rounded-xl bg-[#0B0F19] border border-[#2A3655]/60 text-center hover:border-[#00E5FF]/40 transition-colors"
-              >
-                <div className="font-display font-extrabold text-sm text-white">
-                  {sponsor.name}
-                </div>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
-                  {sponsor.role}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );
