@@ -25,8 +25,8 @@ module.exports = {
   nagadNumber: process.env.NAGAD_NUMBER || '01348062433',
   bankDetails: process.env.BANK_DETAILS || 'Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Branch: Savar Branch',
 
-  // Early Bird Pricing Schedule (Strict 7-Day 1st-Week Window)
-  earlyBirdEndDate: process.env.EARLY_BIRD_END_DATE || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 3600 * 1000).toISOString(),
+  // Early Bird Pricing Schedule (Strict 9-Day Window)
+  earlyBirdEndDate: process.env.EARLY_BIRD_END_DATE || new Date(Date.now() + 9 * 24 * 60 * 60 * 1000 + 3600 * 1000).toISOString(),
 
   // Email & SMTP Configuration
   smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',

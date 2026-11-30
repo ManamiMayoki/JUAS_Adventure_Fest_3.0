@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Menu, X, Volume2, VolumeX } from 'lucide-react';
-import { WantedStarMeter } from '../hud/WantedStarMeter';
 import { useAudio } from '../../context/AudioContext';
 
 export const Navbar = ({ onOpenRulesModal, onOpenLookupModal, onOpenRegisterModal }) => {
@@ -65,9 +64,6 @@ export const Navbar = ({ onOpenRulesModal, onOpenLookupModal, onOpenRegisterModa
 
         {/* Right Actions: Compact & Minimal */}
         <div className="flex items-center gap-3">
-          {/* Wanted Star Meter (Minimal 5-star view) */}
-          <WantedStarMeter minimal />
-
           {/* Sound FX Toggle */}
           <button
             onClick={toggleMute}
