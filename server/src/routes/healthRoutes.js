@@ -6,7 +6,7 @@ const { isSheetsConfigured } = require('../services/googleSheetService');
 
 router.get('/', async (req, res) => {
   const mongoReady = mongoose.connection.readyState === 1;
-  const sheetsConfigured = isSheetsConfigured();
+  const sheetsConfigured = Boolean(process.env.GOOGLE_SHEETS_WEBHOOK_URL || isSheetsConfigured());
   const redis = getClient();
   const redisStatus = redis?.status === 'ready' ? 'connected' : (redis?.isReady ? 'in-memory-fallback' : 'disconnected');
 

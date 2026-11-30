@@ -37,10 +37,9 @@ module.exports = {
   emailFrom: process.env.EMAIL_FROM || '"JUAS Adventure Fest 3.0" <connect.juas@gmail.com>',
   autoSendOnSubmit: process.env.AUTO_SEND_ON_SUBMIT !== 'false', // Default true: auto-send email on registration receipt
 
-  // Google Sheet Sync Integration & Failover
+  // Google Sheet Webhook Sync Integration & Failover
   googleSheetUrl: process.env.GOOGLE_SHEETS_URL || process.env.GOOGLE_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit?usp=sharing',
   googleSheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE',
   googleSheetWebhookUrl: process.env.GOOGLE_SHEETS_WEBHOOK_URL || process.env.GOOGLE_SHEET_WEBHOOK_URL || '',
-  googleServiceAccountEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '',
-  googlePrivateKey: process.env.GOOGLE_PRIVATE_KEY || '',
+  googleSheetWebhookSecret: process.env.GOOGLE_SHEETS_WEBHOOK_SECRET || process.env.GOOGLE_SHEET_WEBHOOK_SECRET || '',
 };

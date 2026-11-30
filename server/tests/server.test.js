@@ -89,3 +89,18 @@ test('Google Sheets configuration check evaluates properly', async (t) => {
   const configured = isSheetsConfigured();
   assert.strictEqual(typeof configured, 'boolean');
 });
+
+test('Google Sheets Webhook syncRegistration handles unconfigured state gracefully', async (t) => {
+  const { syncRegistration } = require('../src/services/googleSheetService');
+  const sampleReg = {
+    registrationId: 'JUAS-3.0#1111',
+    fullName: 'Test Participant',
+    selectedSegment: '10k Run',
+    runningCategory: '10k Run',
+    amountBDT: 999,
+  };
+
+  const result = await syncRegistration(sampleReg);
+  assert.ok(result);
+  assert.ok(Array.isArray(result.row));
+});

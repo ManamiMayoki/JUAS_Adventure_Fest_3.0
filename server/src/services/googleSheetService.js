@@ -1,8 +1,5 @@
-const { google } = require('googleapis');
 const config = require('../config/env');
 const logger = require('../utils/logger');
-
-let sheetsClient = null;
 
 /**
  * Format timestamp in UTC+6 (Bangladesh Standard Time - Asia/Dhaka)
@@ -11,7 +8,7 @@ const getDhakaTimestamp = (date = new Date()) => {
   try {
     const d = new Date(date);
     if (isNaN(d.getTime())) return new Date().toISOString();
-    
+
     const formatter = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Dhaka',
       year: 'numeric',
@@ -33,225 +30,205 @@ const getDhakaTimestamp = (date = new Date()) => {
 };
 
 /**
- * Format registration object to match the Google Sheet layout:
- * Columns 1-18:
- * Timestamp,Segment,Full Name,Gender,Age,Mobile Number,Email Address,Emergency Contact,
- * JU Student,Department,Batch,Running Category,T-Shirt Size,Previous Experience,
- * Payable Fee (BDT),Payment Method,Transaction ID (TrxID),Sender Mobile Number
- * Columns 19-21 (Audit & Sync extension):
- * Registration ID,Pricing Tier,Sync Status
+ * Format registration object into an array of 18 standard columns:
+ * 1. Timestamp (UTC+6)
+ * 2. Segment
+ * 3. Full Name
+ * 4. Gender
+ * 5. Age
+ * 6. Mobile Number
+ * 7. Email Address
+ * 8. Emergency Contact
+ * 9. JU Student
+ * 10. Department
+ * 11. Batch
+ * 12. Running Category
+ * 13. T-Shirt Size
+ * 14. Previous Experience
+ * 15. Payable Fee (BDT)
+ * 16. Payment Method
+ * 17. Transaction ID (TrxID)
+ * 18. Sender Mobile Number
+ * Plus optional audit columns (19-21):
+ * 19. Registration ID
+ * 20. Pricing Tier
+ * 21. Sync Status
  */
 const formatRegistrationRow = (reg, syncStatus = 'SYNCED') => {
   const timestamp = getDhakaTimestamp(reg.createdAt || new Date());
-  const segment = reg.selectedSegment || 
-    (reg.runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : 
+  const segment = reg.selectedSegment ||
+    (reg.runningCategory === '21.1K' ? 'Half Marathon (21.1K)' :
      reg.runningCategory === '10K' ? '10k Run' : (reg.runningCategory || 'Running'));
 
   return [
-    timestamp,                                                      // 1. Timestamp (UTC+6)
-    segment,                                                        // 2. Segment
-    reg.fullName || '',                                             // 3. Full Name
-    reg.gender || '',                                               // 4. Gender
-    reg.age || '',                                                  // 5. Age
-    reg.mobileNumber || '',                                         // 6. Mobile Number
-    reg.email || '',                                                // 7. Email Address
-    reg.emergencyContact || '',                                     // 8. Emergency Contact
-    reg.isJUStudent || 'No',                                        // 9. JU Student
-    reg.isJUStudent === 'Yes' ? (reg.department || '') : 'N/A',     // 10. Department
-    reg.isJUStudent === 'Yes' ? (reg.batch || '') : 'N/A',          // 11. Batch
-    reg.runningCategory || '',                                      // 12. Running Category
-    reg.tShirtSize || '',                                           // 13. T-Shirt Size
-    reg.previousExperience || '',                                   // 14. Previous Experience
-    reg.amountBDT || 0,                                             // 15. Payable Fee (BDT)
-    reg.paymentMethod || '',                                        // 16. Payment Method
-    reg.transactionId || '',                                        // 17. Transaction ID (TrxID)
-    reg.senderNumber || '',                                         // 18. Sender Mobile Number
-    reg.registrationId || '',                                       // 19. Registration ID
-    reg.pricingTier || 'Early Bird',                                // 20. Pricing Tier
-    syncStatus,                                                     // 21. Sync Status
+    timestamp,
+    segment,
+    reg.fullName || '',
+    reg.gender || '',
+    reg.age || '',
+    reg.mobileNumber || '',
+    reg.email || '',
+    reg.emergencyContact || '',
+    reg.isJUStudent || 'No',
+    reg.isJUStudent === 'Yes' ? (reg.department || '') : 'N/A',
+    reg.isJUStudent === 'Yes' ? (reg.batch || '') : 'N/A',
+    reg.runningCategory || '',
+    reg.tShirtSize || '',
+    reg.previousExperience || '',
+    reg.amountBDT || 0,
+    reg.paymentMethod || '',
+    reg.transactionId || '',
+    reg.senderNumber || '',
+    reg.registrationId || '',
+    reg.pricingTier || 'Early Bird',
+    syncStatus,
   ];
 };
 
 /**
- * Initialize or get Google Sheets API client with JWT service account
- */
-const getSheetsClient = () => {
-  if (sheetsClient) return sheetsClient;
-
-  const email = config.googleServiceAccountEmail;
-  let privateKey = config.googlePrivateKey;
-
-  if (!email || !privateKey) {
-    return null;
-  }
-
-  try {
-    // Normalize escaped linebreaks commonly encountered in Render/Heroku environment variables
-    privateKey = privateKey.replace(/\\n/g, '\n');
-
-    const auth = new google.auth.JWT({
-      email,
-      key: privateKey,
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    });
-
-    sheetsClient = google.sheets({ version: 'v4', auth });
-    return sheetsClient;
-  } catch (err) {
-    logger.error(`[Google Sheet Auth Error] Failed to initialize Google Sheets client: ${err.message}`);
-    return null;
-  }
-};
-
-/**
- * Check if Google Sheets integration is configured
+ * Check if Google Sheets Webhook is configured
  */
 const isSheetsConfigured = () => {
-  const hasServiceAccount = Boolean(
-    config.googleServiceAccountEmail &&
-    config.googlePrivateKey &&
-    config.googleSheetId
-  );
-  const hasWebhook = Boolean(config.googleSheetWebhookUrl);
-  return hasServiceAccount || hasWebhook;
+  return Boolean(config.googleSheetWebhookUrl);
 };
 
 /**
- * Append row via Google Sheets API (v4)
- */
-const appendViaSheetsApi = async (row) => {
-  const client = getSheetsClient();
-  if (!client) {
-    throw new Error('Google Sheets API client not initialized (missing credentials)');
-  }
-
-  const spreadsheetId = config.googleSheetId;
-  if (!spreadsheetId) {
-    throw new Error('GOOGLE_SHEETS_SPREADSHEET_ID is not configured');
-  }
-
-  const response = await client.spreadsheets.values.append({
-    spreadsheetId,
-    range: 'A:U',
-    valueInputOption: 'USER_ENTERED',
-    insertDataOption: 'INSERT_ROWS',
-    requestBody: {
-      values: [row],
-    },
-  });
-
-  return response.data;
-};
-
-/**
- * Append row via Webhook fallback (Google Apps Script / Relay)
- */
-const appendViaWebhook = async (registration, row, syncStatus) => {
-  const webhookUrl = config.googleSheetWebhookUrl;
-  if (!webhookUrl) {
-    throw new Error('Google Sheets Webhook URL not configured');
-  }
-
-  const payload = {
-    timestamp: row[0],
-    segment: row[1],
-    fullName: row[2],
-    gender: row[3],
-    age: row[4],
-    mobileNumber: row[5],
-    email: row[6],
-    emergencyContact: row[7],
-    isJUStudent: row[8],
-    department: row[9],
-    batch: row[10],
-    runningCategory: row[11],
-    tShirtSize: row[12],
-    previousExperience: row[13],
-    amountBDT: row[14],
-    paymentMethod: row[15],
-    transactionId: row[16],
-    senderNumber: row[17],
-    registrationId: row[18],
-    pricingTier: row[19],
-    syncStatus: syncStatus,
-    row,
-  };
-
-  const response = await fetch(webhookUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(10000),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Webhook responded with status ${response.status}: ${errText}`);
-  }
-
-  return await response.json().catch(() => ({ status: 'ok' }));
-};
-
-/**
- * Dual-sync registration to Google Sheet.
- * Tries Google Sheets API first, then falls back to Webhook.
- * Never throws an uncaught exception; always returns status object.
+ * Post registration to Google Apps Script Webhook
+ * Handles 302 redirects automatically via fetch(..., { redirect: 'follow' })
  */
 const syncRegistration = async (registration, syncStatus = 'SYNCED') => {
   const row = formatRegistrationRow(registration, syncStatus);
   const regId = registration.registrationId || 'PENDING';
+  const webhookUrl = config.googleSheetWebhookUrl;
 
-  // Attempt 1: Direct Google Sheets API via Service Account
-  if (config.googleServiceAccountEmail && config.googlePrivateKey && config.googleSheetId) {
-    try {
-      await appendViaSheetsApi(row);
-      logger.info(`[Google Sheet API Success] Registration ${regId} appended directly to sheet.`);
-      return { success: true, method: 'api', row };
-    } catch (apiErr) {
-      logger.warn(`[Google Sheet API Error] Direct API append failed for ${regId}: ${apiErr.message}. Attempting webhook fallback if available.`);
-    }
+  if (!webhookUrl) {
+    logger.info(
+      `[Google Sheets Webhook Notice] Row prepared for ${regId} (${registration.fullName}). ` +
+      `Configure GOOGLE_SHEETS_WEBHOOK_URL in .env to dispatch live row to spreadsheet: ${config.googleSheetUrl}`
+    );
+    return { success: false, pendingWebhook: true, error: 'GOOGLE_SHEETS_WEBHOOK_URL not configured', row };
   }
 
-  // Attempt 2: Webhook fallback
-  if (config.googleSheetWebhookUrl) {
-    try {
-      await appendViaWebhook(registration, row, syncStatus);
-      logger.info(`[Google Sheet Webhook Success] Registration ${regId} appended via webhook.`);
-      return { success: true, method: 'webhook', row };
-    } catch (webhookErr) {
-      logger.warn(`[Google Sheet Webhook Error] Webhook sync failed for ${regId}: ${webhookErr.message}`);
-      return { success: false, error: webhookErr.message, row };
-    }
-  }
+  const segment = registration.selectedSegment ||
+    (registration.runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : '10k Run');
+  const runningCategory = registration.runningCategory ||
+    (segment === 'Half Marathon (21.1K)' ? '21.1K' : '10k Run');
 
-  // If neither credential method is active
-  logger.info(
-    `[Google Sheet Sync] Row formatted for ${regId} (${registration.fullName}). ` +
-    `No Google Service Account or Webhook URL configured in environment. ` +
-    `Sheet URL: ${config.googleSheetUrl}`
-  );
-  return { success: false, error: 'No Google Sheets credentials or webhook URL configured', row };
+  const payload = {
+    secret: config.googleSheetWebhookSecret || '',
+    timestamp: row[0],
+    segment,
+    selectedSegment: segment,
+    fullName: registration.fullName || '',
+    gender: registration.gender || '',
+    age: registration.age || '',
+    mobileNumber: registration.mobileNumber || '',
+    phone: registration.mobileNumber || '',
+    email: registration.email || '',
+    emailAddress: registration.email || '',
+    emergencyContact: registration.emergencyContact || '',
+    isJUStudent: registration.isJUStudent || 'No',
+    department: registration.isJUStudent === 'Yes' ? (registration.department || '') : 'N/A',
+    batch: registration.isJUStudent === 'Yes' ? (registration.batch || '') : 'N/A',
+    runningCategory,
+    tShirtSize: registration.tShirtSize || 'L',
+    previousExperience: registration.previousExperience || '',
+    payableFee: registration.amountBDT || 0,
+    amountBDT: registration.amountBDT || 0,
+    amount: registration.amountBDT || 0,
+    paymentMethod: registration.paymentMethod || '',
+    transactionId: (registration.transactionId || '').toUpperCase(),
+    senderNumber: registration.senderNumber || '',
+    senderMobileNumber: registration.senderNumber || '',
+    registrationId: regId,
+    pricingTier: registration.pricingTier === 'regular' ? 'Regular' : 'Early Bird',
+    syncStatus,
+    row,
+  };
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      redirect: 'follow', // Crucial for Google Apps Script 302 -> 200 redirect
+      signal: AbortSignal.timeout(15000), // 15s timeout
+    });
+
+    const responseText = await response.text();
+    let result;
+    try {
+      result = JSON.parse(responseText);
+    } catch (parseErr) {
+      result = { status: response.ok ? 'ok' : 'error', raw: responseText };
+    }
+
+    if (response.ok && (result.success !== false)) {
+      logger.info(
+        `[Google Sheets Webhook Success] Registration ${regId} appended to tab '${result.tab || 'active'}' (row ${result.row || 'appended'}).`
+      );
+      return { success: true, method: 'webhook', data: result, row };
+    } else {
+      const errMsg = result.error || responseText || `HTTP ${response.status}`;
+      logger.warn(`[Google Sheets Webhook Warning] Webhook reported issue for ${regId}: ${errMsg}`);
+      return { success: false, error: errMsg, row };
+    }
+  } catch (err) {
+    logger.warn(`[Google Sheets Webhook Error] Failed to dispatch ${regId}: ${err.message}`);
+    return { success: false, error: err.message, row };
+  }
 };
 
 /**
- * Read all rows from the Google Sheet for reconciliation / backfill
+ * Read all rows from public CSV export of Google Sheet (for reconciliation / backfill)
  */
-const readAllRows = async () => {
-  const client = getSheetsClient();
-  if (!client || !config.googleSheetId) {
-    logger.warn('[Google Sheet Read] Cannot read rows: Service account or Spreadsheet ID missing');
-    return [];
-  }
+const readAllRows = async (tabName = 'Half_Marathon') => {
+  const spreadsheetId = config.googleSheetId;
+  if (!spreadsheetId) return [];
+
+  const parseCsv = (text) => {
+    const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
+    return lines.map(line => {
+      const row = [];
+      let inQuotes = false;
+      let token = '';
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"' && (i === 0 || line[i - 1] !== '\\')) {
+          inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+          row.push(token.trim().replace(/^"|"$/g, '').replace(/""/g, '"'));
+          token = '';
+        } else {
+          token += char;
+        }
+      }
+      row.push(token.trim().replace(/^"|"$/g, '').replace(/""/g, '"'));
+      return row;
+    });
+  };
 
   try {
-    const response = await client.spreadsheets.values.get({
-      spreadsheetId: config.googleSheetId,
-      range: 'A2:U', // Skip header row
-    });
+    const tabsToFetch = ['Half_Marathon', '10k_Run'];
+    const allRows = [];
 
-    return response.data.values || [];
+    for (const tab of tabsToFetch) {
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${tab}`;
+      const res = await fetch(csvUrl, { signal: AbortSignal.timeout(8000) });
+      if (res.ok) {
+        const text = await res.text();
+        const rows = parseCsv(text);
+        if (rows.length > 1) {
+          allRows.push(...rows.slice(1)); // Skip header row
+        }
+      }
+    }
+
+    return allRows;
   } catch (err) {
-    logger.error(`[Google Sheet Read Error] Failed to read rows: ${err.message}`);
+    logger.warn(`[Google Sheets CSV Read Notice] Could not read public CSV export: ${err.message}`);
     return [];
   }
 };
@@ -259,7 +236,6 @@ const readAllRows = async () => {
 module.exports = {
   formatRegistrationRow,
   getDhakaTimestamp,
-  getSheetsClient,
   isSheetsConfigured,
   syncRegistration,
   readAllRows,
