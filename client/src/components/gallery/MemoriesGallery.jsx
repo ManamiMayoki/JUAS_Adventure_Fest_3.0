@@ -137,6 +137,63 @@ const GALLERY_ITEMS = [
   },
 ];
 
+const PREVIOUS_SPONSORS = [
+  {
+    name: 'Septex',
+    role: 'Official Apparel Partner',
+    logo: '/logos/sponsors/septex.svg',
+    accent: '#00E5FF',
+  },
+  {
+    name: 'Aktive+',
+    role: 'Hydration & Nutrition',
+    logo: '/logos/sponsors/aktive.svg',
+    accent: '#10B981',
+  },
+  {
+    name: 'Tackyte',
+    role: 'Technical Gear',
+    logo: '/logos/sponsors/tackyte.svg',
+    accent: '#FF9E00',
+  },
+  {
+    name: 'Outdoors BD',
+    role: 'Adventure Equipment',
+    logo: '/logos/sponsors/outdoors-bd.svg',
+    accent: '#10B981',
+  },
+  {
+    name: 'Bombay Sweets',
+    role: 'Refreshment Partner',
+    logo: '/logos/sponsors/bombay-sweets.svg',
+    accent: '#E11D48',
+  },
+  {
+    name: 'Everest',
+    role: 'Expedition Partner',
+    logo: '/logos/sponsors/everest.svg',
+    accent: '#00E5FF',
+  },
+  {
+    name: 'Channel 24',
+    role: 'Broadcast Media',
+    logo: '/logos/sponsors/channel24.svg',
+    accent: '#EF4444',
+  },
+  {
+    name: 'Sunquick',
+    role: 'Beverage Partner',
+    logo: '/logos/sponsors/sunquick.svg',
+    accent: '#F59E0B',
+  },
+  {
+    name: 'Bruvana',
+    role: 'Energy Drink',
+    logo: '/logos/sponsors/bruvana.svg',
+    accent: '#84CC16',
+  },
+];
+
 export const MemoriesGallery = () => {
   const [activeCategory, setActiveCategory] = useState('All Memories');
   const [selectedImage, setSelectedImage] = useState(null);
@@ -303,6 +360,48 @@ export const MemoriesGallery = () => {
             </div>
           </div>
         )}
+        {/* Previous Sponsors & Partners Showcase with Logos */}
+        <div className="p-6 sm:p-10 rounded-3xl bg-[#121829]/80 border border-[#2A3655] backdrop-blur-md relative overflow-hidden mt-12 shadow-[0_0_35px_rgba(0,0,0,0.4)]">
+          <div className="text-center mb-8">
+            <span className="text-xs font-mono text-[#FF9E00] uppercase font-bold tracking-widest block mb-1">
+              ESTEEMED COLLABORATORS
+            </span>
+            <h4 className="font-display font-black text-2xl sm:text-3xl text-white">
+              Previous Sponsors & Partners
+            </h4>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-400 font-mono">
+              Proudly collaborating with our trusted technical gear, hydration, nutrition, and broadcast partners.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {PREVIOUS_SPONSORS.map((sponsor) => (
+              <div
+                key={sponsor.name}
+                className="hud-panel p-4 rounded-2xl bg-[#0B0F19] border border-[#2A3655] hover:border-[#00E5FF]/70 hover:shadow-[0_0_25px_rgba(0,229,255,0.2)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-between text-center group cursor-default"
+              >
+                {/* Logo Display Area */}
+                <div className="w-full h-16 flex items-center justify-center p-2 mb-3 rounded-xl bg-[#121829]/90 border border-[#2A3655]/60 group-hover:border-[#00E5FF]/40 transition-colors">
+                  <img
+                    src={sponsor.logo}
+                    alt={`${sponsor.name} Logo`}
+                    className="max-h-12 max-w-[90%] object-contain filter group-hover:brightness-110 transition-all drop-shadow-[0_0_8px_rgba(255,255,255,0.15)]"
+                    loading="lazy"
+                  />
+                </div>
+
+                <div className="w-full">
+                  <div className="font-display font-bold text-sm text-white group-hover:text-[#00E5FF] transition-colors truncate">
+                    {sponsor.name}
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                    {sponsor.role}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

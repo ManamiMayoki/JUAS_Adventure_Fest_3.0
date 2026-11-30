@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" width="240" height="70" fill="none">
+  <defs>
+    <linearGradient id="ch24Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </linearGradient>
+  </defs>
+  <!-- Channel 24 Emblem -->
+  <g transform="translate(12, 10)">
+    <!-- Red rounded square box -->
+    <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#ch24Grad)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <!-- 24 Digits inside -->
+    <text x="24" y="34" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="26" fill="#FFFFFF" text-anchor="middle" letter-spacing="-1">24</text>
+  </g>
+  <!-- Wordmark -->
+  <text x="68" y="34" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="800" font-size="14" fill="#94A3B8" letter-spacing="3">CHANNEL</text>
+  <text x="68" y="52" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="20" fill="#FFFFFF" letter-spacing="1">TWENTY FOUR</text>
+</svg>

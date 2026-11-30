@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" width="240" height="70" fill="none">
+  <defs>
+    <linearGradient id="septexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="100%" stop-color="#FF2A85"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(10, 10)">
+    <!-- Dynamic Apparel Shield Emblem -->
+    <path d="M 12 5 L 38 5 C 44 5 48 9 46 16 L 36 30 C 44 32 46 38 42 45 L 36 52 C 32 56 26 57 18 57 L 4 57 C 0 57 -1 54 1 50 L 8 36 L 24 36 C 28 36 30 34 31 31 L 33 26 C 34 23 32 21 28 21 L 18 21 C 12 21 8 18 10 12 Z" fill="url(#septexGrad)"/>
+    <path d="M 22 13 L 36 13 L 28 27 L 16 27 Z" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="75" y="44" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-weight="900" font-size="28" fill="#FFFFFF" letter-spacing="1.5">SEPTEX</text>
+  <text x="76" y="56" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" fill="#00E5FF" letter-spacing="2">ACTIVE APPAREL</text>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" width="240" height="70" fill="none">
+  <defs>
+    <linearGradient id="tackyteGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9E00"/>
+      <stop offset="100%" stop-color="#FF5400"/>
+    </linearGradient>
+  </defs>
+  <!-- Tactical Hex Shield & Carabiner -->
+  <g transform="translate(14, 12)">
+    <polygon points="22,2 40,12 40,34 22,44 4,34 4,12" stroke="url(#tackyteGrad)" stroke-width="3" fill="#121829"/>
+    <path d="M 14 16 L 22 8 L 30 16 L 30 24 L 22 32 L 14 24 Z" fill="url(#tackyteGrad)"/>
+    <circle cx="22" cy="20" r="3.5" fill="#FFFFFF"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="68" y="44" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-weight="900" font-size="28" fill="#FFFFFF" letter-spacing="1">TACKYTE</text>
+  <text x="70" y="56" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" fill="#FF9E00" letter-spacing="2">TECHNICAL GEAR</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" width="240" height="70" fill="none">
+  <defs>
+    <linearGradient id="outdoorsGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF9E00"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <!-- Peak Summit & Pine Icon -->
+  <g transform="translate(10, 12)">
+    <!-- Mountain Ridges -->
+    <path d="M 2 40 L 18 10 L 32 40 Z" fill="#182035" stroke="#10B981" stroke-width="2.5"/>
+    <path d="M 24 40 L 34 18 L 46 40 Z" fill="#121829" stroke="#FF9E00" stroke-width="2"/>
+    <!-- Snow Cap -->
+    <polygon points="18,10 13,20 18,17 23,20" fill="#FFFFFF"/>
+    <!-- Pine Tree -->
+    <path d="M 18 28 L 22 34 L 20 34 L 23 39 L 13 39 L 16 34 L 14 34 Z" fill="#10B981"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="64" y="38" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-weight="900" font-size="22" fill="#FFFFFF" letter-spacing="0.5">OUTDOORS</text>
+  <rect x="186" y="21" width="38" height="20" rx="5" fill="#10B981"/>
+  <text x="194" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-weight="900" font-size="13" fill="#0B0F19">BD</text>
+  <text x="65" y="54" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" fill="#94A3B8" letter-spacing="2">ADVENTURE EQUIPMENT</text>
+</svg>

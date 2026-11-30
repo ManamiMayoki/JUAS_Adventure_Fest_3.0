@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" width="240" height="70" fill="none">
+  <defs>
+    <linearGradient id="sunGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <!-- Iconic Sunburst Orange Slice -->
+  <g transform="translate(14, 10)">
+    <!-- Sun half disk -->
+    <path d="M 4 36 A 20 20 0 0 1 44 36 Z" fill="url(#sunGrad)"/>
+    <!-- Radiating Rays -->
+    <path d="M 24 8 L 24 2 M 10 14 L 5 9 M 38 14 L 43 9 M 4 24 L -1 24 M 44 24 L 49 24" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Inner orange segments -->
+    <circle cx="24" cy="36" r="6" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="68" y="42" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="25" fill="#FBBF24" letter-spacing="1">SUNQUICK</text>
+  <text x="70" y="55" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="700" fill="#FFFFFF" letter-spacing="2">REAL FRUIT REFRESHMENT</text>
+</svg>
