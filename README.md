@@ -49,7 +49,7 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 
 - **Day 1 (28 Jan 2027):** Inauguration & Colorful Campus Rally (ending at Zahir Raihan Auditorium), 3-Day Photography Exhibition & Travel Story Competition, Annual Magazine Unveiling, **Treasure Hunt (Preliminary Round)**, Outdoor Life-Skills Workshop, and Adventure Gear Display.
 - **Day 2 (29 Jan 2027):** Open Discussion & Adventure Seminar (guests: Mountaineer Ikramul Hasan Shakil, Babar Ali, Intiaz Mahmud), **Maze Run (Treasure Hunt Final Round)**, and Marathon Runner Expo & BIB Kit Collection.
-- **Day 3 (30 Jan 2027):** **Half Marathon (21.1K)** & **10k Run** (Flag-off 06:00 AM at Central Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho), Grand Prize Giving Ceremony, and Grand Cultural Night.
+- **Day 3 (30 Jan 2027):** **Half Marathon (21.1K)** & **10k Run** (Flag-off 06:00 AM at Central Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho), followed by Finisher Breakfast and Brass Medal Ceremony.
 
 ### Official Contacts
 - **Official Email:** `connect.juas@gmail.com`

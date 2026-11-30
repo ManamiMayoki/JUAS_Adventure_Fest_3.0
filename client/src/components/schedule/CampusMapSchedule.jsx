@@ -91,25 +91,11 @@ export const CampusMapSchedule = () => {
       tag: '10k RUN',
     },
     {
-      time: '09:30 AM – 11:00 AM',
-      title: 'Finisher Breakfast & Medal Presentation',
+      time: '09:30 AM – 11:30 AM',
+      title: '21.1K & 10k Run Finisher Celebration & Medal Presentation',
       location: 'Central Shaheed Minar Pavilion',
-      desc: 'Nutritious hot breakfast and custom brass medals awarded to all official 21.1K & 10k Run finishers.',
-      tag: 'CEREMONY',
-    },
-    {
-      time: '03:30 PM – 06:00 PM',
-      title: 'Prize Giving Ceremony & Champion Trophies',
-      location: 'Selim Al Deen Muktomoncho',
-      desc: 'Grand awarding of podium finishers for Half Marathon (21.1K), 10k Run, Treasure Hunt & Maze Run, and Photo Competition.',
-      tag: 'AWARDS',
-    },
-    {
-      time: '06:30 PM – 10:00 PM',
-      title: 'Grand Cultural Night',
-      location: 'Selim Al Deen Muktomoncho',
-      desc: 'Celebration of youth, nature, and adventure with live cultural performances and campus fellowship under the winter stars.',
-      tag: 'GALA',
+      desc: 'Nutritious hot breakfast, custom commemorative brass medals, and podium awards for all official 21.1K & 10k Run finishers.',
+      tag: 'FINISHER CEREMONY',
     },
   ];
 
@@ -165,9 +151,9 @@ export const CampusMapSchedule = () => {
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs font-mono font-bold text-[#FF2A85]">CEREMONY & CULTURAL NIGHT</div>
-              <div className="font-display font-bold text-white text-sm mt-0.5">Selim Al Deen Muktomoncho</div>
-              <p className="text-[11px] text-slate-400 mt-1">Podium prize distribution and grand cultural night celebration.</p>
+              <div className="text-xs font-mono font-bold text-[#FF2A85]">FINISHER MEDAL PAVILION</div>
+              <div className="font-display font-bold text-white text-sm mt-0.5">Central Shaheed Minar</div>
+              <p className="text-[11px] text-slate-400 mt-1">Podium awards, brass medals, and celebration for 21.1K & 10k Run.</p>
             </div>
           </div>
         </div>
