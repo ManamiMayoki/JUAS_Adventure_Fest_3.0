@@ -92,3 +92,101 @@
 .star-active {
   animation: starPulse 2s ease-in-out infinite;
 }
+
+/* ==========================================================================
+   OFFICIAL PARTICIPANT MISSION PASS — SINGLE-PAGE A4 PRINT & PDF STYLES
+   ========================================================================== */
+@media print {
+  /* Enforce single-page A4 portrait with 10mm margins */
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  /* Reset document root and background */
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #0B0F19 !important;
+    color: #ffffff !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide interactive/non-printable buttons and banners */
+  .no-print,
+  button,
+  .print-hidden {
+    display: none !important;
+  }
+
+  /* Completely hide landing page sections to eliminate all extra pages */
+  header,
+  main,
+  footer,
+  #campus-radar,
+  .hud-radar-container {
+    display: none !important;
+  }
+
+  /* Hide everything on the body by default */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Make the official printable pass and all its descendants fully visible */
+  #printable-mission-pass,
+  #printable-mission-pass * {
+    visibility: visible;
+  }
+
+  /* Reset all modal containers so they don't clip, float, or add blank height */
+  .fixed,
+  .relative,
+  .overflow-y-auto,
+  div[role="dialog"] {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Perfectly format #printable-mission-pass for 1 single A4 page */
+  #printable-mission-pass {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 180mm !important;
+    box-sizing: border-box !important;
+    background: #0B0F19 !important;
+    border: 1.5px solid #00E5FF !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+}
+

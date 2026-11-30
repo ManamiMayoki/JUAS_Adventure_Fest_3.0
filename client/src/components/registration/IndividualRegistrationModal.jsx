@@ -206,13 +206,13 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto animate-fadeIn select-none">
-      <div className="relative w-full max-w-3xl my-6 bg-[#0B0F19] border border-[#00E5FF]/40 rounded-3xl shadow-[0_0_60px_rgba(0,229,255,0.25)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto animate-fadeIn select-none print:p-0 print:m-0 print:static print:bg-transparent print:overflow-visible">
+      <div className="relative w-full max-w-3xl my-6 bg-[#0B0F19] border border-[#00E5FF]/40 rounded-3xl shadow-[0_0_60px_rgba(0,229,255,0.25)] overflow-hidden print:border-none print:shadow-none print:bg-transparent print:m-0 print:p-0 print:max-w-none">
         {/* Top Accent Bar */}
-        <div className="h-2 bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85]" />
+        <div className="no-print h-2 bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85]" />
 
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-[#121829] border-b border-[#2A3655] flex items-center justify-between">
+        <div className="no-print p-5 sm:p-6 bg-[#121829] border-b border-[#2A3655] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
               src="/juas-logo.png"
@@ -241,7 +241,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
         </div>
 
         {/* Modal Content */}
-        <div className="p-5 sm:p-8 max-h-[78vh] overflow-y-auto">
+        <div className="p-5 sm:p-8 max-h-[78vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-0 print:m-0">
           {successData ? (
             <div className="space-y-6">
               <MissionPassTicket

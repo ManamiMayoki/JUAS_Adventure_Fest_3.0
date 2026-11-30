@@ -35,10 +35,10 @@ export const ParticipantLookup = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-3xl bg-[#0B0F19] border border-[#00E5FF]/40 rounded-3xl shadow-[0_0_50px_rgba(0,229,255,0.2)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in print:p-0 print:m-0 print:static print:bg-transparent print:overflow-visible">
+      <div className="relative w-full max-w-3xl bg-[#0B0F19] border border-[#00E5FF]/40 rounded-3xl shadow-[0_0_50px_rgba(0,229,255,0.2)] overflow-hidden print:border-none print:shadow-none print:bg-transparent print:m-0 print:p-0 print:max-w-none">
         {/* Header */}
-        <div className="p-6 bg-[#121829] border-b border-[#2A3655] flex items-center justify-between">
+        <div className="no-print p-6 bg-[#121829] border-b border-[#2A3655] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Ticket className="w-6 h-6 text-[#00E5FF]" />
             <div>
@@ -62,8 +62,8 @@ export const ParticipantLookup = ({ isOpen, onClose }) => {
         </div>
 
         {/* Search Bar */}
-        <div className="p-6">
-          <form onSubmit={handleSearch} className="flex gap-2">
+        <div className="p-6 print:p-0">
+          <form onSubmit={handleSearch} className="no-print flex gap-2">
             <div className="relative flex-1">
               <input
                 type="text"
@@ -95,7 +95,7 @@ export const ParticipantLookup = ({ isOpen, onClose }) => {
 
           {/* Results Display */}
           {result && (
-            <div className="mt-6 max-h-[60vh] overflow-y-auto">
+            <div className="mt-6 max-h-[60vh] overflow-y-auto print:max-h-none print:overflow-visible print:m-0 print:p-0">
               <MissionPassTicket registration={result} onReset={() => setResult(null)} />
             </div>
           )}
