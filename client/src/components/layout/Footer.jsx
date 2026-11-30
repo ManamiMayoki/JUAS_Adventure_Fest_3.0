@@ -1,11 +1,11 @@
 import React from 'react';
-import { Mail, Phone, MapPin, Heart, ShieldCheck, Terminal, Award } from 'lucide-react';
+import { Mail, Phone, MapPin, Heart, ShieldCheck, Award } from 'lucide-react';
 
 export const Footer = () => {
   return (
     <footer className="bg-[#070A12] border-t border-[#2A3655]/60 pt-16 pb-12 select-none">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-[#2A3655]/50 text-left">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 pb-12 border-b border-[#2A3655]/50 text-left">
           {/* Col 1: Club Info */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -63,6 +63,11 @@ export const Footer = () => {
                 </a>
               </li>
               <li>
+                <a href="#spirit-class" className="hover:text-[#00E5FF] transition-colors">
+                  Spirit Class Calibration Game
+                </a>
+              </li>
+              <li>
                 <a href="#faq" className="hover:text-[#00E5FF] transition-colors">
                   Participant FAQ & Rules
                 </a>
@@ -92,32 +97,6 @@ export const Footer = () => {
                   <div>President: Imdadul Haque Parves (+880 1705-714078)</div>
                   <div>General Sec: Indronil Das (+880 1315-605260)</div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Col 4: Platform Architecture */}
-          <div className="p-4 rounded-2xl bg-[#121829] border border-[#2A3655]">
-            <div className="flex items-center gap-2 text-xs font-mono text-[#10B981] font-bold mb-2">
-              <Terminal className="w-4 h-4" />
-              <span>SYSTEM ARCHITECTURE</span>
-            </div>
-            <div className="space-y-1.5 text-[11px] font-mono text-slate-300">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Database:</span>
-                <span className="text-white">MongoDB Direct (Pool 50)</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Cache / Limit:</span>
-                <span className="text-[#FF9E00]">Redis Distributed</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Capacity:</span>
-                <span className="text-[#00E5FF]">1,000+ Concurrent Users</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Confirmation:</span>
-                <span className="text-[#10B981]">Automated Email Service</span>
               </div>
             </div>
           </div>

@@ -48,7 +48,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     runningCategory: '10.5k', // '10.5k' or '21.1K'
     tShirtSize: 'L',
     previousExperience: '',
-    paymentMethod: 'বিকাশ',
+    paymentMethod: 'bKash',
     transactionId: '',
     senderNumber: '',
     agreedToRules: false,
@@ -245,7 +245,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
               {/* Segment Selector Tabs */}
               <div>
                 <label className="block text-xs font-mono font-bold text-slate-300 uppercase mb-2">
-                  1. Selected Segment / Event (ইভেন্ট পরিবর্তন করতে পারেন):
+                  1. Selected Segment / Event:
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {[
@@ -297,7 +297,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Gender (লিঙ্গ) *
+                      Gender *
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {['Male', 'Female'].map((g) => (
@@ -322,7 +322,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Age (বয়স) *
+                      Age *
                     </label>
                     <input
                       type="number"
@@ -338,7 +338,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Mobile Number (মোবাইল নম্বর) *
+                      Mobile Number *
                     </label>
                     <input
                       type="tel"
@@ -352,7 +352,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Email Address (ইমেইল - কনফার্মেশনের জন্য) *
+                      Email Address (for confirmation pass) *
                     </label>
                     <input
                       type="email"
@@ -366,7 +366,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Emergency Contact (জরুরি যোগাযোগের নম্বর) *
+                      Emergency Contact Number *
                     </label>
                     <input
                       type="tel"
@@ -388,7 +388,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                 <div>
                   <label className="block text-xs font-mono text-slate-300 mb-2">
-                    JU Student? (জাহাঙ্গীরনগর বিশ্ববিদ্যালয়ের শিক্ষার্থী?) *
+                    JU Student? *
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     {['Yes', 'No'].map((opt) => (
@@ -416,7 +416,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#2A3655]/60 animate-fadeIn">
                     <div>
                       <label className="block text-xs font-mono text-slate-300 mb-1">
-                        Department – বিভাগ (যদি JU শিক্ষার্থী হয়) *
+                        Department (if JU student) *
                       </label>
                       <input
                         type="text"
@@ -429,7 +429,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     </div>
                     <div>
                       <label className="block text-xs font-mono text-slate-300 mb-1">
-                        Batch – (যদি JU শিক্ষার্থী হয়) *
+                        Batch (if JU student) *
                       </label>
                       <input
                         type="text"
@@ -447,7 +447,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 {selectedSegment !== 'Treasure Hunt' && (
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Running Category (ক্যাটেগরি) *
+                      Running Category *
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       {[
@@ -483,7 +483,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      T-Shirt Size (ড্রাই-ফিট টি-শার্ট সাইজ) *
+                      T-Shirt Size (Dry-Fit) *
                     </label>
                     <select
                       value={formData.tShirtSize}
@@ -500,7 +500,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Previous Experience (পূর্ববর্তী অভিজ্ঞতা)
+                      Previous Experience (Optional)
                     </label>
                     <input
                       type="text"
@@ -529,7 +529,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   {/* bKash */}
                   <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-pink-400 font-bold block">বিকাশ (bKash Send Money)</span>
+                      <span className="text-[10px] text-pink-400 font-bold block">bKash (Send Money)</span>
                       <span className="font-bold text-white text-sm">{PAYMENT_INFO.bkash}</span>
                     </div>
                     <button
@@ -544,7 +544,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   {/* Nagad */}
                   <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-orange-400 font-bold block">নগদ (Nagad Send Money)</span>
+                      <span className="text-[10px] text-orange-400 font-bold block">Nagad (Send Money)</span>
                       <span className="font-bold text-white text-sm">{PAYMENT_INFO.nagad}</span>
                     </div>
                     <button
@@ -560,10 +560,10 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 {/* Payment Method Selector */}
                 <div>
                   <label className="block text-xs font-mono text-slate-300 mb-1">
-                    Payment Method (পেমেন্ট মাধ্যম) *
+                    Payment Method *
                   </label>
                   <div className="grid grid-cols-3 gap-2">
-                    {['বিকাশ', 'নগদ', 'ব্যাংক'].map((m) => (
+                    {['bKash', 'Nagad', 'Bank'].map((m) => (
                       <button
                         type="button"
                         key={m}
@@ -587,7 +587,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Transaction ID – পেমেন্টের ট্রানজেকশন আইডি *
+                      Transaction ID (TrxID) *
                     </label>
                     <input
                       type="text"
@@ -601,7 +601,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Sender’s Number – যে নম্বর থেকে টাকা পাঠানো হয়েছে *
+                      Sender's Mobile Number *
                     </label>
                     <input
                       type="tel"
@@ -632,7 +632,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     onChange={(e) => setFormData({ ...formData, agreedToRules: e.target.checked })}
                     className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
                   />
-                  <span>Event rules and regulations মেনে চলতে সম্মত কি না। *</span>
+                  <span>I agree to follow all official event rules, terms, and safety regulations. *</span>
                 </label>
 
                 <label className="flex items-start gap-2.5 cursor-pointer">
@@ -642,7 +642,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     onChange={(e) => setFormData({ ...formData, awareOfFitness: e.target.checked })}
                     className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
                   />
-                  <span>নিজের শারীরিক সক্ষমতা সম্পর্কে সচেতন কি না। *</span>
+                  <span>I confirm that I am aware of my physical fitness and health capabilities. *</span>
                 </label>
 
                 <label className="flex items-start gap-2.5 cursor-pointer">
@@ -652,7 +652,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     onChange={(e) => setFormData({ ...formData, allowMediaUse: e.target.checked })}
                     className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
                   />
-                  <span>ছবি ও ভিডিও প্রচারে ব্যবহারের অনুমতি। *</span>
+                  <span>I grant permission for photo and video documentation for official promotional use. *</span>
                 </label>
               </div>
 

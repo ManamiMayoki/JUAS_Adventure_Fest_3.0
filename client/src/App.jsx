@@ -40,9 +40,6 @@ export function App() {
         {/* Direct Individual Registration Segment Cards (Immediately After Hero) */}
         <DirectSegmentCards onSelectSegment={handleOpenRegisterModal} />
 
-        {/* Dual Campus Mascots: Golden Fox & Migratory Bird */}
-        <CampusMascots />
-
         {/* Mission Briefing Cards & Official Running Pricing Matrix (21.1K & 10k Run) */}
         <MissionBriefings
           onOpenRulebook={(segment) => setSelectedRulebookSegment(segment)}
@@ -53,6 +50,9 @@ export function App() {
 
         {/* Memories & Legacy Gallery Section (JUAS Archive + Previous Sponsors) */}
         <MemoriesGallery />
+
+        {/* Interactive Spirit Class Recon Game (Placed Before FAQ) */}
+        <CampusMascots onOpenRegisterModal={handleOpenRegisterModal} />
 
         {/* Knowledge Base & FAQs */}
         <FAQSection />
