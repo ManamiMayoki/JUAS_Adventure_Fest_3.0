@@ -93,18 +93,14 @@ export const HeroBanner = ({ onOpenRegisterModal }) => {
         </div>
 
         {/* Quick Highlights Grid */}
-        <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3.5 w-full max-w-4xl">
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full max-w-4xl">
           <div className="hud-panel p-3.5 rounded-2xl text-left border-l-4 border-l-[#00E5FF] bg-[#0B0F19]/80 backdrop-blur-md">
             <div className="text-2xl font-black font-display text-white">21.1K & 10k</div>
             <div className="text-[11px] font-mono text-[#00E5FF] uppercase font-bold">Marathon Tracks</div>
           </div>
           <div className="hud-panel p-3.5 rounded-2xl text-left border-l-4 border-l-[#FF9E00] bg-[#0B0F19]/80 backdrop-blur-md">
-            <div className="text-2xl font-black font-display text-white">1,000+</div>
-            <div className="text-[11px] font-mono text-[#FF9E00] uppercase font-bold">Concurrent Slots</div>
-          </div>
-          <div className="hud-panel p-3.5 rounded-2xl text-left border-l-4 border-l-[#FF2A85] bg-[#0B0F19]/80 backdrop-blur-md">
-            <div className="text-2xl font-black font-display text-white">৳100K+</div>
-            <div className="text-[11px] font-mono text-[#FF2A85] uppercase font-bold">Prizes & Medals</div>
+            <div className="text-2xl font-black font-display text-white">MARATHON</div>
+            <div className="text-[11px] font-mono text-[#FF9E00] uppercase font-bold">30 January Friday</div>
           </div>
           <div className="hud-panel p-3.5 rounded-2xl text-left border-l-4 border-l-[#10B981] bg-[#0B0F19]/80 backdrop-blur-md">
             <div className="text-2xl font-black font-display text-white">3 DAYS</div>
