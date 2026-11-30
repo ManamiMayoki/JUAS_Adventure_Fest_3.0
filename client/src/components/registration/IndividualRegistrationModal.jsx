@@ -627,11 +627,66 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
               </div>
 
               {/* Agreement & Mandatory Terms Box */}
-              <div className="p-4 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] text-slate-400 leading-relaxed space-y-2">
-                <div className="font-mono font-bold text-white text-xs">Official Terms & Conditions:</div>
-                <p>
-                  "By registering, I agree that the registration fee is non-refundable and non-transferable. The event may be postponed or rescheduled due to unforeseen circumstances, without refund or compensation. I will not transfer my bib or change my personal information without official approval from JUAS. I agree to follow all race rules and cut-off times; failure to do so or disqualification will make me ineligible for the finisher medal. The decision of The CLUB JUAS and race officials shall be final."
-                </p>
+              <div className="p-4 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] text-slate-300 leading-relaxed space-y-2.5">
+                <div className="flex items-center justify-between border-b border-[#2A3655] pb-2">
+                  <div className="font-mono font-bold text-white text-xs flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#00E5FF]" />
+                    <span>Official Rules & Regulations:</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[#FF9E00]">MANDATORY PROTOCOLS</span>
+                </div>
+
+                <div className="max-h-52 overflow-y-auto space-y-2 pr-1 font-sans text-[11px]">
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#FF9E00] shrink-0 font-bold font-mono">👉 Liability:</span>
+                    <span className="text-slate-300">The organizers are not liable for any injuries, accidents, or loss of personal belongings during the events.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Decisions:</span>
+                    <span className="text-slate-300">The decisions of judges and event organizers are final and binding in all matters.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#FF2A85] shrink-0 font-bold font-mono">👉 Media Consent:</span>
+                    <span className="text-slate-300">By participating, you consent to being photographed or filmed during the events for promotional purposes.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#10B981] shrink-0 font-bold font-mono">👉 Refunds:</span>
+                    <span className="text-slate-300">Registration fees are non-refundable, except in the case of event cancellation.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#FF9E00] shrink-0 font-bold font-mono">👉 Health Declaration:</span>
+                    <span className="text-slate-300">Participants must declare that they are physically fit to run. A medical certificate may be required.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Time Limits:</span>
+                    <span className="text-slate-300">Participants must complete the race within 3 Hours 30 Minutes for 21.1K Half Marathon and 90 Minutes for 10K Mini Marathon to be eligible for awards.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#FF2A85] shrink-0 font-bold font-mono">👉 Route Compliance:</span>
+                    <span className="text-slate-300">Participants must follow the designated route and checkpoints. Deviating from the route will lead to disqualification.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-amber-400 shrink-0 font-bold font-mono">👉 Prohibited Items:</span>
+                    <span className="text-slate-300">Use of bicycles, roller skates, or any other mobility aids is not allowed unless pre-approved by organizers.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-red-400 shrink-0 font-bold font-mono">👉 Prohibited Substances:</span>
+                    <span className="text-slate-300">Use of drugs or smoking during the event is strictly prohibited.</span>
+                  </div>
+
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Reporting Time:</span>
+                    <span className="text-slate-300">Runners must report at least 30 minutes before the event time.</span>
+                  </div>
+                </div>
               </div>
 
               {/* 3 Agreement Checkboxes */}

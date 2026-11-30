@@ -6,6 +6,7 @@ import { DirectSegmentCards } from './components/registration/DirectSegmentCards
 import { CampusMascots } from './components/hero/CampusMascots';
 import { MissionBriefings } from './components/missions/MissionBriefings';
 import { RulebookModal } from './components/missions/RulebookModal';
+import { RulesModal } from './components/rules/RulesModal';
 import { CampusMapSchedule } from './components/schedule/CampusMapSchedule';
 import { MemoriesGallery } from './components/gallery/MemoriesGallery';
 import { IndividualRegistrationModal } from './components/registration/IndividualRegistrationModal';
@@ -16,6 +17,7 @@ import { ParticipantLookup } from './components/dashboard/ParticipantLookup';
 
 export function App() {
   const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
+  const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
   const [selectedRulebookSegment, setSelectedRulebookSegment] = useState(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [registerModalSegment, setRegisterModalSegment] = useState('10k Run');
@@ -34,6 +36,7 @@ export function App() {
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col relative selection:bg-[#00E5FF] selection:text-[#0B0F19]">
       {/* Top Navbar */}
       <Navbar
+        onOpenRulesModal={() => setIsRulesModalOpen(true)}
         onOpenLookupModal={() => setIsLookupModalOpen(true)}
         onOpenRegisterModal={handleOpenRegisterModal}
       />
@@ -69,6 +72,13 @@ export function App() {
 
       {/* Footer */}
       <Footer />
+
+      {/* Official Rules & Regulations Modal */}
+      <RulesModal
+        isOpen={isRulesModalOpen}
+        onClose={() => setIsRulesModalOpen(false)}
+        onOpenRegisterModal={handleOpenRegisterModal}
+      />
 
       {/* Participant Lookup Modal */}
       <ParticipantLookup

@@ -3,7 +3,7 @@ import { Menu, X, Volume2, VolumeX } from 'lucide-react';
 import { WantedStarMeter } from '../hud/WantedStarMeter';
 import { useAudio } from '../../context/AudioContext';
 
-export const Navbar = ({ onOpenLookupModal, onOpenRegisterModal }) => {
+export const Navbar = ({ onOpenRulesModal, onOpenLookupModal, onOpenRegisterModal }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isMuted, toggleMute, playClick } = useAudio();
 
@@ -55,11 +55,11 @@ export const Navbar = ({ onOpenLookupModal, onOpenRegisterModal }) => {
           <button
             onClick={() => {
               playClick();
-              onOpenLookupModal();
+              if (onOpenRulesModal) onOpenRulesModal();
             }}
-            className="text-xs font-medium text-[#FF9E00] hover:text-white transition-colors"
+            className="text-xs font-semibold text-[#FF9E00] hover:text-white transition-colors"
           >
-            My Pass
+            Rules & Regulations
           </button>
         </nav>
 
@@ -125,11 +125,11 @@ export const Navbar = ({ onOpenLookupModal, onOpenRegisterModal }) => {
             onClick={() => {
               playClick();
               setMobileMenuOpen(false);
-              onOpenLookupModal();
+              if (onOpenRulesModal) onOpenRulesModal();
             }}
-            className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[#FF9E00] hover:bg-[#121829]"
+            className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#FF9E00] hover:bg-[#121829]"
           >
-            My Mission Pass
+            Rules & Regulations
           </button>
 
           <button
