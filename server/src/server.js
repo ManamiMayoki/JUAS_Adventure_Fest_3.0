@@ -51,26 +51,34 @@ app.use(hpp());
 // CORS Configuration
 const allowedOrigins = [
   config.clientUrl,
+  'https://juas-adventure-fest-3-0.vercel.app',
+  'https://juas-adventure-fest-api.onrender.com',
   'http://localhost:3000',
   'http://localhost:5173',
   'http://127.0.0.1:3000',
   'http://127.0.0.1:5173',
 ];
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || config.nodeEnv !== 'production') {
-        callback(null, true);
-      } else {
-        callback(new Error('Blocked by CORS policy'));
-      }
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (
+      !origin ||
+      allowedOrigins.includes(origin) ||
+      origin.endsWith('.vercel.app') ||
+      config.nodeEnv !== 'production'
+    ) {
+      callback(null, true);
+    } else {
+      callback(new Error('Blocked by CORS policy'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // Request Logging
 if (config.nodeEnv === 'development') {
@@ -113,8 +121,8 @@ app.use(errorHandler);
 const PORT = config.port;
 
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
-    logger.success(`[JUAS Core API] Server active on port ${PORT} [Mode: ${config.nodeEnv}]`);
+  app.listen(PORT, '0.0.0.0', () => {
+    logger.success(`[JUAS Core API] Server active on 0.0.0.0:${PORT} [Mode: ${config.nodeEnv}]`);
   });
 }
 

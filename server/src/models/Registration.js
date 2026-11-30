@@ -159,6 +159,10 @@ const registrationSchema = new mongoose.Schema(
     qrCodeDataUrl: {
       type: String,
     },
+    failoverBackup: {
+      type: Boolean,
+      default: false,
+    },
     ipAddress: {
       type: String,
     },

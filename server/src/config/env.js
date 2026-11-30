@@ -4,8 +4,8 @@ dotenv.config();
 module.exports = {
   port: process.env.PORT || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
-  mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/juas_fest_3',
+  clientUrl: process.env.CLIENT_URL || 'https://juas-adventure-fest-3-0.vercel.app',
+  mongoUri: process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/juas_fest_3',
   mongoMaxPoolSize: parseInt(process.env.MONGODB_MAX_POOL_SIZE || '50', 10),
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   redisEnabled: process.env.REDIS_ENABLED !== 'false',
@@ -37,10 +37,10 @@ module.exports = {
   emailFrom: process.env.EMAIL_FROM || '"JUAS Adventure Fest 3.0" <connect.juas@gmail.com>',
   autoSendOnSubmit: process.env.AUTO_SEND_ON_SUBMIT !== 'false', // Default true: auto-send email on registration receipt
 
-  // Google Sheet Sync Integration
-  googleSheetUrl: process.env.GOOGLE_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit?usp=sharing',
-  googleSheetId: process.env.GOOGLE_SHEET_ID || '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE',
-  googleSheetWebhookUrl: process.env.GOOGLE_SHEET_WEBHOOK_URL || '',
+  // Google Sheet Sync Integration & Failover
+  googleSheetUrl: process.env.GOOGLE_SHEETS_URL || process.env.GOOGLE_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit?usp=sharing',
+  googleSheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE',
+  googleSheetWebhookUrl: process.env.GOOGLE_SHEETS_WEBHOOK_URL || process.env.GOOGLE_SHEET_WEBHOOK_URL || '',
   googleServiceAccountEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '',
   googlePrivateKey: process.env.GOOGLE_PRIVATE_KEY || '',
 };

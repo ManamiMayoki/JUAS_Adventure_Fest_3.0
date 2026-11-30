@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from './services/api';
 import { Navbar } from './components/layout/Navbar';
 import { HeroBanner } from './components/hero/HeroBanner';
 import { DirectSegmentCards } from './components/registration/DirectSegmentCards';
@@ -18,6 +19,11 @@ export function App() {
   const [selectedRulebookSegment, setSelectedRulebookSegment] = useState(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [registerModalSegment, setRegisterModalSegment] = useState('10k Run');
+
+  // Background health ping to pre-warm Render cloud backend on initial visit
+  useEffect(() => {
+    api.get('/health').catch(() => {});
+  }, []);
 
   const handleOpenRegisterModal = (segment = '10k Run') => {
     setRegisterModalSegment(segment);

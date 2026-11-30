@@ -6,8 +6,9 @@ const assert = require('node:assert');
 const app = require('../src/server');
 const config = require('../src/config/env');
 const { buildConfirmationHtml } = require('../src/utils/emailService');
+const { formatRegistrationRow, isSheetsConfigured, getDhakaTimestamp } = require('../src/services/googleSheetService');
 
-test('Health Check Endpoint Returns 200 OK', async (t) => {
+test('Health Check and Express App Initialization', async (t) => {
   assert.ok(app);
   assert.strictEqual(typeof app.listen, 'function');
 });
@@ -18,6 +19,7 @@ test('Environment and Event configuration test', async (t) => {
   assert.strictEqual(config.eventTagline, 'Their Home, Our Responsibility');
   assert.strictEqual(config.bkashNumber, '01859277868');
   assert.strictEqual(config.nagadNumber, '01348062433');
+  assert.strictEqual(config.googleSheetId, '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE');
   assert.strictEqual(typeof config.mongoMaxPoolSize, 'number');
 });
 
@@ -45,8 +47,7 @@ test('Confirmation Email HTML template builder generates complete content', asyn
   assert.ok(html.includes('Their Home, Our Responsibility'));
 });
 
-test('Google Sheet Service formats row with exact 18 columns', async (t) => {
-  const { formatRegistrationRow } = require('../src/services/googleSheetService');
+test('Google Sheet Service formats row with 21 columns including audit and sync status', async (t) => {
   const sampleReg = {
     registrationId: 'JUAS-3.0#8821',
     selectedSegment: 'Half Marathon (21.1K)',
@@ -66,15 +67,25 @@ test('Google Sheet Service formats row with exact 18 columns', async (t) => {
     paymentMethod: 'bKash',
     transactionId: 'TRX998877',
     senderNumber: '01712345678',
+    pricingTier: 'Early Bird',
     createdAt: new Date().toISOString(),
   };
 
-  const row = formatRegistrationRow(sampleReg);
-  assert.strictEqual(row.length, 18);
+  const row = formatRegistrationRow(sampleReg, 'SYNCED');
+  assert.strictEqual(row.length, 21);
   assert.strictEqual(row[1], 'Half Marathon (21.1K)');
   assert.strictEqual(row[2], 'Sadia Rahman');
   assert.strictEqual(row[8], 'Yes');
   assert.strictEqual(row[12], 'M');
   assert.strictEqual(row[14], 1099);
   assert.strictEqual(row[16], 'TRX998877');
+  assert.strictEqual(row[18], 'JUAS-3.0#8821'); // Registration ID
+  assert.strictEqual(row[19], 'Early Bird');    // Pricing Tier
+  assert.strictEqual(row[20], 'SYNCED');        // Sync Status
+  assert.ok(row[0].includes('UTC+6'));          // Dhaka UTC+6 timestamp
+});
+
+test('Google Sheets configuration check evaluates properly', async (t) => {
+  const configured = isSheetsConfigured();
+  assert.strictEqual(typeof configured, 'boolean');
 });

@@ -1,8 +1,17 @@
 import axios from 'axios';
 
+// Normalize API base URL to ensure clean formatting with /api suffix
+const getBaseUrl = () => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (!envUrl) return '/api';
+  const trimmed = envUrl.trim().replace(/\/+$/, '');
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: getBaseUrl(),
   withCredentials: true,
+  timeout: 60000, // 60s timeout to accommodate Render cold start (30-50s)
   headers: {
     'Content-Type': 'application/json',
   },

@@ -21,4 +21,7 @@ router.get('/', registrationController.getAllRegistrations);
 // Open payment confirmation trigger (sends confirmation email)
 router.patch('/:id/confirm-payment', registrationController.confirmPayment);
 
+// Admin / Internal Google Sheets Dual-Sync & Backfill
+router.post('/sync-sheets', registrationController.syncSheets);
+
 module.exports = router;

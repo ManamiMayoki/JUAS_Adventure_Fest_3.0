@@ -40,7 +40,7 @@ const registrationSchema = z.object({
     department: z.string().optional(),
     batch: z.string().optional(),
     runningCategory: z.enum(['21.1K', '10k Run', '10.5k', 'N/A']).optional(),
-    tShirtSize: z.enum(['S', 'M', 'L', 'XL', 'XXL'], {
+    tShirtSize: z.enum(['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'], {
       required_error: 'T-Shirt Size is required',
     }),
     previousExperience: z.string().optional(),
@@ -57,7 +57,7 @@ const registrationSchema = z.object({
       message: 'Media use agreement is mandatory',
     }),
     avatarClass: z.string().optional(),
-    amountBDT: z.number().optional(),
+    amountBDT: z.union([z.number(), z.string()]).transform((val) => Number(val)).optional(),
   }),
 });
 

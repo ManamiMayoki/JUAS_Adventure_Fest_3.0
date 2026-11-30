@@ -27,9 +27,26 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
   // Selected Segment State
   const [selectedSegment, setSelectedSegment] = useState(initialSegment);
   const [loading, setLoading] = useState(false);
+  const [loadingTime, setLoadingTime] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedNumber, setCopiedNumber] = useState('');
   const [successData, setSuccessData] = useState(null);
+
+  // Monitor loading duration to inform user during Render cold start
+  useEffect(() => {
+    let interval = null;
+    if (loading) {
+      setLoadingTime(0);
+      interval = setInterval(() => {
+        setLoadingTime((prev) => prev + 1);
+      }, 1000);
+    } else {
+      setLoadingTime(0);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [loading]);
 
   // 7-Day Early Bird Check
   const isEarlyBird = checkIsEarlyBird();
@@ -665,7 +682,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 className="w-full py-4 rounded-xl font-display font-black text-sm sm:text-base text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-[0_0_30px_rgba(0,229,255,0.4)] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
-                  <span>CONFIRMING & ISSUING PASS...</span>
+                  <span>CONFIRMING & ISSUING PASS... ({loadingTime}s)</span>
                 ) : (
                   <>
                     <Zap className="w-5 h-5 text-[#0B0F19]" />
@@ -673,6 +690,19 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   </>
                 )}
               </button>
+
+              {/* Render Cold-Start Alert (Appears if server takes > 4s to respond) */}
+              {loading && loadingTime >= 4 && (
+                <div className="p-3.5 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-mono animate-pulse flex items-start gap-2.5">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#00E5FF]" />
+                  <div>
+                    <div className="font-bold text-white">Connecting to secure cloud backend ({loadingTime}s)...</div>
+                    <div className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                      Free cloud instances take 30–50 seconds on cold start. Your registration and Google Sheets backup are actively processing—please do not close or refresh this tab!
+                    </div>
+                  </div>
+                </div>
+              )}
             </form>
           )}
         </div>
