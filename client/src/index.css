@@ -93,6 +93,12 @@
   animation: starPulse 2s ease-in-out infinite;
 }
 
+/* Custom Fox / Bird Cursor active state (enabled only when non-touch mouse pointer is active) */
+body.wildlife-custom-cursor,
+body.wildlife-custom-cursor * {
+  cursor: none !important;
+}
+
 /* ==========================================================================
    OFFICIAL PARTICIPANT MISSION PASS — SINGLE-PAGE A4 PRINT & PDF STYLES
    ========================================================================== */

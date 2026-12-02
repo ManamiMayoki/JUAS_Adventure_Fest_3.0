@@ -12,6 +12,7 @@ import { MemoriesGallery } from './components/gallery/MemoriesGallery';
 import { IndividualRegistrationModal } from './components/registration/IndividualRegistrationModal';
 import { FAQSection } from './components/faq/FAQSection';
 import { CampusRadar } from './components/hud/CampusRadar';
+import { WildlifeCursorEffects } from './components/hud/WildlifeCursorEffects';
 import { Footer } from './components/layout/Footer';
 import { ParticipantLookup } from './components/dashboard/ParticipantLookup';
 
@@ -98,6 +99,9 @@ export function App() {
         segment={selectedRulebookSegment}
         onClose={() => setSelectedRulebookSegment(null)}
       />
+
+      {/* Interactive Fox/Bird Cursor & Flame/Spark Effects Overlay */}
+      <WildlifeCursorEffects />
     </div>
   );
 }
