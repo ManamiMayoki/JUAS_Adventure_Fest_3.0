@@ -4,29 +4,78 @@ const logger = require('./logger');
 
 let transporter = null;
 
+const PLACEHOLDER_PASSWORDS = new Set([
+  '',
+  'placeholder',
+  'your-google-app-password',
+  'changeme',
+]);
+
+/**
+ * Check whether real SMTP credentials are configured
+ */
+const isSmtpConfigured = () => {
+  const user = (config.smtpUser || '').trim();
+  const pass = (config.smtpPass || '').trim();
+  return Boolean(user && pass && !PLACEHOLDER_PASSWORDS.has(pass.toLowerCase()));
+};
+
 const getTransporter = () => {
   if (transporter) return transporter;
 
-  if (config.smtpUser && config.smtpPass && config.smtpPass !== 'placeholder') {
-    transporter = nodemailer.createTransport({
-      host: config.smtpHost,
-      port: config.smtpPort,
-      secure: config.smtpSecure,
-      auth: {
-        user: config.smtpUser,
-        pass: config.smtpPass,
-      },
-    });
-  } else {
-    // Development or fallback transport that logs without error
-    transporter = {
-      sendMail: async (mailOptions) => {
-        logger.info(`[Email Service Simulation] Confirmation email dispatched for ${mailOptions.to} (${mailOptions.subject})`);
-        return { messageId: `simulated-${Date.now()}` };
-      },
-    };
+  if (!isSmtpConfigured()) {
+    return null;
   }
+
+  transporter = nodemailer.createTransport({
+    host: config.smtpHost,
+    port: config.smtpPort,
+    secure: config.smtpSecure,
+    family: 4, // Force IPv4 to avoid ENETUNREACH on cloud containers like Render
+    connectionTimeout: 12000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    tls: {
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: true,
+    },
+    auth: {
+      user: config.smtpUser,
+      pass: config.smtpPass,
+    },
+  });
+
   return transporter;
+};
+
+/**
+ * Non-blocking startup diagnostic so Render logs immediately show SMTP readiness
+ */
+const verifySmtpConnection = async () => {
+  if (!config.autoSendOnSubmit) {
+    logger.warn('[Email Service] AUTO_SEND_ON_SUBMIT is disabled; automatic confirmation emails are paused.');
+    return { configured: isSmtpConfigured(), verified: false, reason: 'disabled' };
+  }
+
+  if (!isSmtpConfigured()) {
+    logger.warn(
+      `[Email Service Warning] SMTP_PASS is missing or placeholder (user=${config.smtpUser || 'unset'}, host=${config.smtpHost}:${config.smtpPort}). ` +
+      'Set a valid Gmail App Password in SMTP_PASS on Render, or deploy server/apps-script.gs MailApp fallback.'
+    );
+    return { configured: false, verified: false, reason: 'missing_credentials' };
+  }
+
+  try {
+    const transport = getTransporter();
+    await transport.verify();
+    logger.info(`[Email Service] SMTP verified and ready (${config.smtpHost}:${config.smtpPort}, secure=${config.smtpSecure}, user=${config.smtpUser}).`);
+    return { configured: true, verified: true };
+  } catch (error) {
+    logger.error(
+      `[Email Service Error] Startup SMTP verify failed (${config.smtpHost}:${config.smtpPort}, code=${error.code || 'UNKNOWN'}, responseCode=${error.responseCode || 'N/A'}): ${error.message}`
+    );
+    return { configured: true, verified: false, error: error.message };
+  }
 };
 
 /**
@@ -71,7 +120,7 @@ const buildConfirmationHtml = (reg) => {
       <div class="content">
         <p class="greeting">Hello ${reg.fullName},</p>
         <p style="color: #cbd5e1; line-height: 1.6; font-size: 14px;">
-          Congratulations! Your registration for <strong>Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been officially confirmed.
+          Congratulations! Your registration for <strong>Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been received and recorded.
         </p>
 
         <div class="card">
@@ -109,7 +158,7 @@ const buildConfirmationHtml = (reg) => {
           </div>
           <div class="row">
             <span class="label">Payment Status</span>
-            <span class="value" style="color: #10b981; font-weight: bold;">CONFIRMED</span>
+            <span class="value" style="color: #10b981; font-weight: bold;">${reg.paymentStatus === 'confirmed' ? 'CONFIRMED' : 'RECEIVED (VERIFICATION IN QUEUE)'}</span>
           </div>
         </div>
 
@@ -121,7 +170,7 @@ const buildConfirmationHtml = (reg) => {
         </div>
 
         <p style="color: #94a3b8; font-size: 13px; line-height: 1.6;">
-          Please retain this email or your Registration ID (<strong>${reg.registrationId}</strong>) during kit distribution and bib collection. You can also view or download your GTA-style Digital Mission Pass directly on the event portal.
+          Please retain this email or your Registration ID (<strong>${reg.registrationId}</strong>) during kit distribution and bib collection. You can also view or print your Digital Mission Pass directly on the event portal.
         </p>
       </div>
 
@@ -137,29 +186,49 @@ const buildConfirmationHtml = (reg) => {
 };
 
 /**
- * Send automated confirmation email
+ * Send automated confirmation email via configured SMTP transport.
+ * Never returns fake success when SMTP credentials are absent.
  */
 const sendConfirmationEmail = async (registration) => {
+  const recipient = (registration?.email || '').trim();
+  const regId = registration?.registrationId || 'UNKNOWN';
+
+  if (!recipient) {
+    logger.warn(`[Email Service Skip] Missing recipient email for registration ${regId}`);
+    return { success: false, skipped: true, error: 'Missing recipient email' };
+  }
+
+  const transport = getTransporter();
+  if (!transport) {
+    logger.warn(
+      `[Email Service Config Missing] Cannot send SMTP email for ${regId} to ${recipient}: ` +
+      `SMTP_USER/SMTP_PASS missing or placeholder (host=${config.smtpHost}:${config.smtpPort}).`
+    );
+    return { success: false, skipped: true, error: 'SMTP credentials not configured' };
+  }
+
   try {
-    const transport = getTransporter();
     const mailOptions = {
       from: config.emailFrom,
-      to: registration.email,
-      subject: `[CONFIRMED] JUAS Adventure Fest 3.0 Registration Pass - ${registration.registrationId}`,
+      to: recipient,
+      subject: `[CONFIRMED] JUAS Adventure Fest 3.0 Registration Pass - ${regId}`,
       html: buildConfirmationHtml(registration),
     };
 
     const info = await transport.sendMail(mailOptions);
-    logger.info(`[Email Service] Confirmation email sent to ${registration.email} [ID: ${registration.registrationId}]`);
+    logger.info(`[Email Service Success] Confirmation email sent to ${recipient} [ID: ${regId}, msgId=${info.messageId}]`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    logger.error(`[Email Service Error] Failed to send email to ${registration.email}: ${error.message}`);
-    // Non-blocking: Do not crash registration if email provider is temporarily unreachable
-    return { success: false, error: error.message };
+    logger.error(
+      `[Email Service Error] SMTP send failed for ${recipient} [ID: ${regId}, host=${config.smtpHost}:${config.smtpPort}, code=${error.code || 'UNKNOWN'}, responseCode=${error.responseCode || 'N/A'}, command=${error.command || 'N/A'}]: ${error.message}`
+    );
+    return { success: false, error: error.message, code: error.code };
   }
 };
 
 module.exports = {
   sendConfirmationEmail,
   buildConfirmationHtml,
+  isSmtpConfigured,
+  verifySmtpConnection,
 };

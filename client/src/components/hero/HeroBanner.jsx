@@ -4,14 +4,14 @@ import { WildernessCanvas } from '../3d/WildernessCanvas';
 import { EarlyBirdCountdown } from './EarlyBirdCountdown';
 import { useAudio } from '../../context/AudioContext';
 
-export const HeroBanner = ({ onOpenRegisterModal }) => {
+export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
   const { playClick, playHover, playBirdChirp, playLevelUp } = useAudio();
 
   return (
     <section id="home" className="relative min-h-[95vh] flex items-center justify-center overflow-hidden pt-4 pb-16">
       {/* 3D Scene Background Canvas - PRESERVED & UNTOUCHED */}
       <div className="absolute inset-0 z-0 opacity-90 pointer-events-auto">
-        <WildernessCanvas />
+        <WildernessCanvas paused={pauseScene} />
       </div>
 
       {/* Atmospheric Vignette Gradients */}

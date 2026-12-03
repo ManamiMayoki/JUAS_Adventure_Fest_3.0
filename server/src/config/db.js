@@ -22,11 +22,7 @@ const connectDB = async () => {
     isConnected = true;
     logger.info(`[Database] MongoDB connected: ${conn.connection.host}`);
   } catch (error) {
-    logger.error(`[Database] Connection error: ${error.message}`);
-    // Do not crash during initial offline dev, retry gracefully
-    if (config.nodeEnv === 'production') {
-      process.exit(1);
-    }
+    logger.error(`[Database] MongoDB initial connection warning: ${error.message}. Server will stay online using Google Sheets failover backup.`);
   }
 
   mongoose.connection.on('disconnected', () => {

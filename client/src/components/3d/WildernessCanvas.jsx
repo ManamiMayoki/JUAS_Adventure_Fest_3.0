@@ -17,7 +17,7 @@ const CameraParallaxRig = () => {
   return null;
 };
 
-export const WildernessCanvas = () => {
+export const WildernessCanvas = ({ paused = false }) => {
   const containerRef = useRef(null);
   const [isActive, setIsActive] = useState(true);
 
@@ -56,7 +56,7 @@ export const WildernessCanvas = () => {
   return (
     <div ref={containerRef} className="w-full h-full relative cursor-grab active:cursor-grabbing select-none">
       <Canvas
-        frameloop={isActive ? 'always' : 'never'}
+        frameloop={isActive && !paused ? 'always' : 'never'}
         camera={{ position: [0, 4.0, 9.2], fov: 46 }}
         dpr={[1, 1.25]}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false }}

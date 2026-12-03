@@ -44,7 +44,15 @@ export function App() {
       {/* Main Content Sections */}
       <main className="flex-1">
         {/* 3D Wilderness Hero Section (Preserved Three.js Fox & Bird Splines) */}
-        <HeroBanner onOpenRegisterModal={handleOpenRegisterModal} />
+        <HeroBanner
+          onOpenRegisterModal={handleOpenRegisterModal}
+          pauseScene={
+            isRegisterModalOpen ||
+            isLookupModalOpen ||
+            isRulesModalOpen ||
+            Boolean(selectedRulebookSegment)
+          }
+        />
 
         {/* Direct Individual Registration Segment Cards (Immediately After Hero) */}
         <DirectSegmentCards onSelectSegment={handleOpenRegisterModal} />

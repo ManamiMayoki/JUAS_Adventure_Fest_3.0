@@ -8,6 +8,7 @@ const hpp = require('hpp');
 const morgan = require('morgan');
 const config = require('./config/env');
 const { connectDB } = require('./config/db');
+const { verifySmtpConnection } = require('./utils/emailService');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const logger = require('./utils/logger');
@@ -20,9 +21,10 @@ const healthRoutes = require('./routes/healthRoutes');
 
 const app = express();
 
-// Initialize Database Connection
+// Initialize Database Connection & Verify Email Transport (Non-blocking)
 if (process.env.NODE_ENV !== 'test') {
   connectDB();
+  verifySmtpConnection().catch(() => {});
 }
 
 // Trust Proxy for Nginx reverse-proxy on Azure VM

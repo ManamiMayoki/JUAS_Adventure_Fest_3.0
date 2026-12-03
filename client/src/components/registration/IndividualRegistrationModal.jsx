@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   X,
-  CheckCircle2,
   AlertCircle,
   Copy,
   Check,
@@ -9,8 +8,6 @@ import {
   ShieldCheck,
   Flame,
   Footprints,
-  Compass,
-  ArrowRight,
   Info,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -20,38 +17,138 @@ import { useQuest } from '../../context/QuestContext';
 import { MissionPassTicket } from './MissionPassTicket';
 import { checkIsEarlyBird } from '../../utils/earlyBird';
 
+const OfficialTermsBox = React.memo(() => (
+  <div className="p-4 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] text-slate-300 leading-relaxed space-y-2.5">
+    <div className="flex items-center justify-between border-b border-[#2A3655] pb-2">
+      <div className="font-mono font-bold text-white text-xs flex items-center gap-1.5">
+        <ShieldCheck className="w-4 h-4 text-[#00E5FF]" />
+        <span>Official Rules & Regulations:</span>
+      </div>
+      <span className="text-[10px] font-mono text-[#FF9E00]">MANDATORY PROTOCOLS</span>
+    </div>
+
+    <div className="max-h-52 overflow-y-auto space-y-2 pr-1 font-sans text-[11px]">
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#FF9E00] shrink-0 font-bold font-mono">👉 Liability:</span>
+        <span className="text-slate-300">The organizers are not liable for any injuries, accidents, or loss of personal belongings during the events.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Decisions:</span>
+        <span className="text-slate-300">The decisions of judges and event organizers are final and binding in all matters.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#FF2A85] shrink-0 font-bold font-mono">👉 Media Consent:</span>
+        <span className="text-slate-300">By participating, you consent to being photographed or filmed during the events for promotional purposes.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#10B981] shrink-0 font-bold font-mono">👉 Refunds:</span>
+        <span className="text-slate-300">Registration fees are non-refundable, except in the case of event cancellation.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#FF9E00] shrink-0 font-bold font-mono">👉 Health Declaration:</span>
+        <span className="text-slate-300">Participants must declare that they are physically fit to run. A medical certificate may be required.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Time Limits:</span>
+        <span className="text-slate-300">Participants must complete the race within 3 Hours 30 Minutes for 21.1K Half Marathon and 90 Minutes for 10K Mini Marathon to be eligible for awards.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#FF2A85] shrink-0 font-bold font-mono">👉 Route Compliance:</span>
+        <span className="text-slate-300">Participants must follow the designated route and checkpoints. Deviating from the route will lead to disqualification.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-amber-400 shrink-0 font-bold font-mono">👉 Prohibited Items:</span>
+        <span className="text-slate-300">Use of bicycles, roller skates, or any other mobility aids is not allowed unless pre-approved by organizers.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-red-400 shrink-0 font-bold font-mono">👉 Prohibited Substances:</span>
+        <span className="text-slate-300">Use of drugs or smoking during the event is strictly prohibited.</span>
+      </div>
+
+      <div className="flex items-start gap-1.5">
+        <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Reporting Time:</span>
+        <span className="text-slate-300">Runners must report at least 30 minutes before the event time.</span>
+      </div>
+    </div>
+  </div>
+));
+
+const SubmitControl = React.memo(({ loading, payableFee }) => {
+  const [loadingTime, setLoadingTime] = useState(0);
+
+  useEffect(() => {
+    if (!loading) {
+      setLoadingTime(0);
+      return undefined;
+    }
+
+    setLoadingTime(0);
+    const interval = setInterval(() => {
+      setLoadingTime((prev) => prev + 1);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [loading]);
+
+  return (
+    <>
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full py-4 rounded-xl font-display font-black text-sm sm:text-base text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-[0_0_30px_rgba(0,229,255,0.4)] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+      >
+        {loading ? (
+          <span>CONFIRMING & ISSUING PASS... ({loadingTime}s)</span>
+        ) : (
+          <>
+            <Zap className="w-5 h-5 text-[#0B0F19]" />
+            <span>SUBMIT INDIVIDUAL REGISTRATION (৳{payableFee})</span>
+          </>
+        )}
+      </button>
+
+      {loading && loadingTime >= 4 && (
+        <div className="p-3.5 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-mono animate-pulse flex items-start gap-2.5">
+          <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#00E5FF]" />
+          <div>
+            <div className="font-bold text-white">Connecting to secure cloud backend ({loadingTime}s)...</div>
+            <div className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              Free cloud instances take 30–50 seconds on cold start. Your registration and Google Sheets backup are actively processing—please do not close or refresh this tab!
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+});
+
+const PAYMENT_INFO = {
+  bkash: '01859277868',
+  nagad: '01348062433',
+  bank: 'Dutch-Bangla Bank PLC (DBBL), A/C Name: JU Adventure Society, A/C: 115.120.0045678, Savar Branch',
+};
+
 export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = '10k Run' }) => {
   const { playClick, playLevelUp } = useAudio();
   const { setQuestStars, setRegistrationSuccessData } = useQuest();
 
-  // Selected Segment State
   const [selectedSegment, setSelectedSegment] = useState(initialSegment);
   const [loading, setLoading] = useState(false);
-  const [loadingTime, setLoadingTime] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedNumber, setCopiedNumber] = useState('');
   const [successData, setSuccessData] = useState(null);
+  const lastHealthPingRef = useRef(0);
 
-  // Monitor loading duration to inform user during Render cold start
-  useEffect(() => {
-    let interval = null;
-    if (loading) {
-      setLoadingTime(0);
-      interval = setInterval(() => {
-        setLoadingTime((prev) => prev + 1);
-      }, 1000);
-    } else {
-      setLoadingTime(0);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [loading]);
+  const isEarlyBird = useMemo(() => checkIsEarlyBird(), [isOpen]);
 
-  // 7-Day Early Bird Check
-  const isEarlyBird = checkIsEarlyBird();
-
-  // Form State
   const [formData, setFormData] = useState({
     fullName: '',
     gender: 'Male',
@@ -62,7 +159,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     isJUStudent: 'Yes',
     department: '',
     batch: '',
-    runningCategory: '10.5k', // '10.5k' or '21.1K'
+    runningCategory: '10.5k',
     tShirtSize: 'L',
     previousExperience: '',
     paymentMethod: 'bKash',
@@ -73,49 +170,48 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     allowMediaUse: false,
   });
 
-  // Keep segment in sync when modal opens
+  // Sync segment and pre-warm cloud backend when modal opens
   useEffect(() => {
+    if (!isOpen) return;
+
     if (initialSegment) {
       setSelectedSegment(initialSegment);
       if (initialSegment === 'Half Marathon (21.1K)') {
         setFormData((prev) => ({ ...prev, runningCategory: '21.1K' }));
-      } else if (initialSegment === '10k Run') {
-        setFormData((prev) => ({ ...prev, runningCategory: '10.5k' }));
       } else {
         setFormData((prev) => ({ ...prev, runningCategory: '10.5k' }));
       }
     }
     setErrorMsg('');
     setSuccessData(null);
+
+    const now = Date.now();
+    if (now - lastHealthPingRef.current > 45000) {
+      lastHealthPingRef.current = now;
+      api.get('/health').catch(() => {});
+    }
   }, [initialSegment, isOpen]);
 
-  if (!isOpen) return null;
+  const updateField = useCallback((field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  }, []);
 
-  // Official Payment Numbers
-  const PAYMENT_INFO = {
-    bkash: '01859277868',
-    nagad: '01348062433',
-    bank: 'Dutch-Bangla Bank PLC (DBBL), A/C Name: JU Adventure Society, A/C: 115.120.0045678, Savar Branch',
-  };
-
-  // Dynamic fee calculation
-  const calculatePayableFee = () => {
+  const payableFee = useMemo(() => {
     const isJU = formData.isJUStudent === 'Yes';
     if (selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
-        return 1099; // Early Bird: Campus ৳1,099 | General ৳1,099
+        return 1099;
       }
-      return isJU ? 1199 : 1299; // Regular: Campus ৳1,199 | General ৳1,299
+      return isJU ? 1199 : 1299;
     }
 
-    // 10k Run / 10.5k
     if (isEarlyBird) {
-      return isJU ? 899 : 999; // Early Bird: Campus ৳899 | General ৳999
+      return isJU ? 899 : 999;
     }
-    return isJU ? 999 : 1199; // Regular: Campus ৳999 | General ৳1,199
-  };
+    return isJU ? 999 : 1199;
+  }, [selectedSegment, formData.runningCategory, formData.isJUStudent, isEarlyBird]);
 
-  const payableFee = calculatePayableFee();
+  if (!isOpen) return null;
 
   const handleCopy = (text, label) => {
     navigator.clipboard.writeText(text);
@@ -127,9 +223,9 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     playClick();
     setSelectedSegment(seg);
     if (seg === 'Half Marathon (21.1K)') {
-      setFormData((prev) => ({ ...prev, runningCategory: '21.1K' }));
+      updateField('runningCategory', '21.1K');
     } else if (seg === '10k Run') {
-      setFormData((prev) => ({ ...prev, runningCategory: '10.5k' }));
+      updateField('runningCategory', '10.5k');
     }
   };
 
@@ -137,7 +233,6 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     e.preventDefault();
     setErrorMsg('');
 
-    // Validations
     if (!formData.fullName.trim() || !formData.age || !formData.mobileNumber.trim() || !formData.email.trim() || !formData.emergencyContact.trim()) {
       setErrorMsg('Please fill in all required personal and contact fields.');
       return;
@@ -189,9 +284,10 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
       if (res.data.success) {
         playLevelUp();
         confetti({
-          particleCount: 150,
-          spread: 85,
+          particleCount: 80,
+          spread: 75,
           origin: { y: 0.6 },
+          disableForReducedMotion: true,
           colors: ['#00E5FF', '#FF9E00', '#FF2A85', '#10B981'],
         });
         setSuccessData(res.data.data);
@@ -206,7 +302,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto animate-fadeIn select-none print:p-0 print:m-0 print:static print:bg-transparent print:overflow-visible">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#050811]/92 overflow-y-auto animate-fadeIn select-none print:p-0 print:m-0 print:static print:bg-transparent print:overflow-visible">
       <div className="relative w-full max-w-3xl my-6 bg-[#0B0F19] border border-[#00E5FF]/40 rounded-3xl shadow-[0_0_60px_rgba(0,229,255,0.25)] overflow-hidden print:border-none print:shadow-none print:bg-transparent print:m-0 print:p-0 print:max-w-none">
         {/* Top Accent Bar */}
         <div className="no-print h-2 bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85]" />
@@ -241,7 +337,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
         </div>
 
         {/* Modal Content */}
-        <div className="p-5 sm:p-8 max-h-[78vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-0 print:m-0">
+        <div className="p-5 sm:p-8 max-h-[78vh] overflow-y-auto overscroll-contain print:max-h-none print:overflow-visible print:p-0 print:m-0">
           {successData ? (
             <div className="space-y-6">
               <MissionPassTicket
@@ -300,7 +396,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       type="text"
                       required
                       value={formData.fullName}
-                      onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                      onChange={(e) => updateField('fullName', e.target.value)}
                       placeholder="Enter your full name"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                     />
@@ -317,7 +413,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                           key={g}
                           onClick={() => {
                             playClick();
-                            setFormData({ ...formData, gender: g });
+                            updateField('gender', g);
                           }}
                           className={`py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
                             formData.gender === g
@@ -341,7 +437,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       min="10"
                       max="100"
                       value={formData.age}
-                      onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                      onChange={(e) => updateField('age', e.target.value)}
                       placeholder="e.g. 22"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                     />
@@ -355,7 +451,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       type="tel"
                       required
                       value={formData.mobileNumber}
-                      onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value })}
+                      onChange={(e) => updateField('mobileNumber', e.target.value)}
                       placeholder="017XXXXXXXX"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none font-mono"
                     />
@@ -369,7 +465,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       type="email"
                       required
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => updateField('email', e.target.value)}
                       placeholder="name@gmail.com"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                     />
@@ -383,7 +479,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       type="tel"
                       required
                       value={formData.emergencyContact}
-                      onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
+                      onChange={(e) => updateField('emergencyContact', e.target.value)}
                       placeholder="Guardian / Family member phone number"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none font-mono"
                     />
@@ -408,7 +504,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                         key={opt}
                         onClick={() => {
                           playClick();
-                          setFormData({ ...formData, isJUStudent: opt });
+                          updateField('isJUStudent', opt);
                         }}
                         className={`py-2 rounded-xl text-xs font-mono font-bold transition-all border ${
                           formData.isJUStudent === opt
@@ -433,7 +529,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                         type="text"
                         required
                         value={formData.department}
-                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                        onChange={(e) => updateField('department', e.target.value)}
                         placeholder="e.g. CSE / Physics / Botany"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                       />
@@ -446,7 +542,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                         type="text"
                         required
                         value={formData.batch}
-                        onChange={(e) => setFormData({ ...formData, batch: e.target.value })}
+                        onChange={(e) => updateField('batch', e.target.value)}
                         placeholder="e.g. 50 / 51 / 52"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                       />
@@ -469,7 +565,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                         key={cat.code}
                         onClick={() => {
                           playClick();
-                          setFormData({ ...formData, runningCategory: cat.code });
+                          updateField('runningCategory', cat.code);
                           if (cat.code === '21.1K') {
                             setSelectedSegment('Half Marathon (21.1K)');
                           } else {
@@ -496,7 +592,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     </label>
                     <select
                       value={formData.tShirtSize}
-                      onChange={(e) => setFormData({ ...formData, tShirtSize: e.target.value })}
+                      onChange={(e) => updateField('tShirtSize', e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none font-mono"
                     >
                       <option value="XS">XS (Chest 34")</option>
@@ -516,7 +612,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     <input
                       type="text"
                       value={formData.previousExperience}
-                      onChange={(e) => setFormData({ ...formData, previousExperience: e.target.value })}
+                      onChange={(e) => updateField('previousExperience', e.target.value)}
                       placeholder="e.g. Marathon finisher / Trekker"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
                     />
@@ -535,9 +631,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   OFFICIAL PAYMENT ACCOUNTS (SEND MONEY):
                 </div>
 
-                {/* Payment Numbers */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-                  {/* bKash */}
                   <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between">
                     <div>
                       <span className="text-[10px] text-pink-400 font-bold block">bKash (Send Money)</span>
@@ -552,7 +646,6 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     </button>
                   </div>
 
-                  {/* Nagad */}
                   <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between">
                     <div>
                       <span className="text-[10px] text-orange-400 font-bold block">Nagad (Send Money)</span>
@@ -568,7 +661,6 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   </div>
                 </div>
 
-                {/* Payment Method Selector */}
                 <div>
                   <label className="block text-xs font-mono text-slate-300 mb-1">
                     Payment Method *
@@ -580,7 +672,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                         key={m}
                         onClick={() => {
                           playClick();
-                          setFormData({ ...formData, paymentMethod: m });
+                          updateField('paymentMethod', m);
                         }}
                         className={`py-2 rounded-xl text-xs font-mono font-bold transition-all border ${
                           formData.paymentMethod === m
@@ -594,7 +686,6 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   </div>
                 </div>
 
-                {/* TrxID & Sender Number */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-mono text-slate-300 mb-1">
@@ -604,7 +695,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       type="text"
                       required
                       value={formData.transactionId}
-                      onChange={(e) => setFormData({ ...formData, transactionId: e.target.value.toUpperCase() })}
+                      onChange={(e) => updateField('transactionId', e.target.value.toUpperCase())}
                       placeholder="e.g. BKA987XYZ"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm font-mono uppercase focus:border-[#00E5FF] outline-none"
                     />
@@ -618,7 +709,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       type="tel"
                       required
                       value={formData.senderNumber}
-                      onChange={(e) => setFormData({ ...formData, senderNumber: e.target.value })}
+                      onChange={(e) => updateField('senderNumber', e.target.value)}
                       placeholder="01XXXXXXXXX"
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm font-mono focus:border-[#00E5FF] outline-none"
                     />
@@ -626,68 +717,8 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 </div>
               </div>
 
-              {/* Agreement & Mandatory Terms Box */}
-              <div className="p-4 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-[11px] text-slate-300 leading-relaxed space-y-2.5">
-                <div className="flex items-center justify-between border-b border-[#2A3655] pb-2">
-                  <div className="font-mono font-bold text-white text-xs flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#00E5FF]" />
-                    <span>Official Rules & Regulations:</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-[#FF9E00]">MANDATORY PROTOCOLS</span>
-                </div>
-
-                <div className="max-h-52 overflow-y-auto space-y-2 pr-1 font-sans text-[11px]">
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#FF9E00] shrink-0 font-bold font-mono">👉 Liability:</span>
-                    <span className="text-slate-300">The organizers are not liable for any injuries, accidents, or loss of personal belongings during the events.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Decisions:</span>
-                    <span className="text-slate-300">The decisions of judges and event organizers are final and binding in all matters.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#FF2A85] shrink-0 font-bold font-mono">👉 Media Consent:</span>
-                    <span className="text-slate-300">By participating, you consent to being photographed or filmed during the events for promotional purposes.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#10B981] shrink-0 font-bold font-mono">👉 Refunds:</span>
-                    <span className="text-slate-300">Registration fees are non-refundable, except in the case of event cancellation.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#FF9E00] shrink-0 font-bold font-mono">👉 Health Declaration:</span>
-                    <span className="text-slate-300">Participants must declare that they are physically fit to run. A medical certificate may be required.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Time Limits:</span>
-                    <span className="text-slate-300">Participants must complete the race within 3 Hours 30 Minutes for 21.1K Half Marathon and 90 Minutes for 10K Mini Marathon to be eligible for awards.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#FF2A85] shrink-0 font-bold font-mono">👉 Route Compliance:</span>
-                    <span className="text-slate-300">Participants must follow the designated route and checkpoints. Deviating from the route will lead to disqualification.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-amber-400 shrink-0 font-bold font-mono">👉 Prohibited Items:</span>
-                    <span className="text-slate-300">Use of bicycles, roller skates, or any other mobility aids is not allowed unless pre-approved by organizers.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-red-400 shrink-0 font-bold font-mono">👉 Prohibited Substances:</span>
-                    <span className="text-slate-300">Use of drugs or smoking during the event is strictly prohibited.</span>
-                  </div>
-
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-[#00E5FF] shrink-0 font-bold font-mono">👉 Reporting Time:</span>
-                    <span className="text-slate-300">Runners must report at least 30 minutes before the event time.</span>
-                  </div>
-                </div>
-              </div>
+              {/* Memoized Agreement & Mandatory Terms Box */}
+              <OfficialTermsBox />
 
               {/* 3 Agreement Checkboxes */}
               <div className="space-y-2.5 pt-1 text-xs text-slate-300 font-mono">
@@ -695,7 +726,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   <input
                     type="checkbox"
                     checked={formData.agreedToRules}
-                    onChange={(e) => setFormData({ ...formData, agreedToRules: e.target.checked })}
+                    onChange={(e) => updateField('agreedToRules', e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
                   />
                   <span>I agree to follow all official event rules, terms, and safety regulations. *</span>
@@ -705,7 +736,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   <input
                     type="checkbox"
                     checked={formData.awareOfFitness}
-                    onChange={(e) => setFormData({ ...formData, awareOfFitness: e.target.checked })}
+                    onChange={(e) => updateField('awareOfFitness', e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
                   />
                   <span>I confirm that I am aware of my physical fitness and health capabilities. *</span>
@@ -715,7 +746,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                   <input
                     type="checkbox"
                     checked={formData.allowMediaUse}
-                    onChange={(e) => setFormData({ ...formData, allowMediaUse: e.target.checked })}
+                    onChange={(e) => updateField('allowMediaUse', e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded text-[#00E5FF] bg-[#0B0F19] border-[#2A3655] focus:ring-0 cursor-pointer"
                   />
                   <span>I grant permission for photo and video documentation for official promotional use. *</span>
@@ -730,34 +761,8 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                 </div>
               )}
 
-              {/* Submit CTA */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-4 rounded-xl font-display font-black text-sm sm:text-base text-[#0B0F19] bg-gradient-to-r from-[#00E5FF] via-[#FF9E00] to-[#FF2A85] hover:opacity-95 shadow-[0_0_30px_rgba(0,229,255,0.4)] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? (
-                  <span>CONFIRMING & ISSUING PASS... ({loadingTime}s)</span>
-                ) : (
-                  <>
-                    <Zap className="w-5 h-5 text-[#0B0F19]" />
-                    <span>SUBMIT INDIVIDUAL REGISTRATION (৳{payableFee})</span>
-                  </>
-                )}
-              </button>
-
-              {/* Render Cold-Start Alert (Appears if server takes > 4s to respond) */}
-              {loading && loadingTime >= 4 && (
-                <div className="p-3.5 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-mono animate-pulse flex items-start gap-2.5">
-                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#00E5FF]" />
-                  <div>
-                    <div className="font-bold text-white">Connecting to secure cloud backend ({loadingTime}s)...</div>
-                    <div className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-                      Free cloud instances take 30–50 seconds on cold start. Your registration and Google Sheets backup are actively processing—please do not close or refresh this tab!
-                    </div>
-                  </div>
-                </div>
-              )}
+              {/* Isolated Submit CTA & Cold-Start Status */}
+              <SubmitControl loading={loading} payableFee={payableFee} />
             </form>
           )}
         </div>

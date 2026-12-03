@@ -104,3 +104,24 @@ test('Google Sheets Webhook syncRegistration handles unconfigured state graceful
   assert.ok(result);
   assert.ok(Array.isArray(result.row));
 });
+
+test('Email service accurately reports unconfigured SMTP rather than simulating false success', async (t) => {
+  const { isSmtpConfigured, sendConfirmationEmail } = require('../src/utils/emailService');
+  assert.strictEqual(typeof isSmtpConfigured(), 'boolean');
+
+  if (!isSmtpConfigured()) {
+    const emailRes = await sendConfirmationEmail({
+      registrationId: 'JUAS-3.0#1234',
+      fullName: 'Test Runner',
+      email: 'runner@example.com',
+      runningCategory: '10k Run',
+      tShirtSize: 'L',
+      isJUStudent: 'No',
+      amountBDT: 999,
+      paymentMethod: 'bKash',
+      transactionId: 'TRX123456',
+    });
+    assert.strictEqual(emailRes.success, false);
+    assert.strictEqual(emailRes.skipped, true);
+  }
+});

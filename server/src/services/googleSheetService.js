@@ -92,13 +92,60 @@ const isSheetsConfigured = () => {
   return Boolean(config.googleSheetWebhookUrl);
 };
 
+const buildWebhookPayload = (registration, syncStatus = 'SYNCED', options = {}) => {
+  const row = formatRegistrationRow(registration, syncStatus);
+  const regId = registration.registrationId || 'PENDING';
+  const segment = registration.selectedSegment ||
+    (registration.runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : '10k Run');
+  const runningCategory = registration.runningCategory ||
+    (segment === 'Half Marathon (21.1K)' ? '21.1K' : '10k Run');
+
+  return {
+    row,
+    payload: {
+      action: options.action || 'append_and_sync',
+      secret: config.googleSheetWebhookSecret || '',
+      sendEmailFallback: Boolean(options.sendEmailFallback),
+      timestamp: row[0],
+      segment,
+      selectedSegment: segment,
+      fullName: registration.fullName || '',
+      gender: registration.gender || '',
+      age: registration.age || '',
+      mobileNumber: registration.mobileNumber || '',
+      phone: registration.mobileNumber || '',
+      email: registration.email || '',
+      emailAddress: registration.email || '',
+      emergencyContact: registration.emergencyContact || '',
+      isJUStudent: registration.isJUStudent || 'No',
+      department: registration.isJUStudent === 'Yes' ? (registration.department || '') : 'N/A',
+      batch: registration.isJUStudent === 'Yes' ? (registration.batch || '') : 'N/A',
+      runningCategory,
+      tShirtSize: registration.tShirtSize || 'L',
+      previousExperience: registration.previousExperience || '',
+      payableFee: registration.amountBDT || 0,
+      amountBDT: registration.amountBDT || 0,
+      amount: registration.amountBDT || 0,
+      paymentMethod: registration.paymentMethod || '',
+      transactionId: (registration.transactionId || '').toUpperCase(),
+      senderNumber: registration.senderNumber || '',
+      senderMobileNumber: registration.senderNumber || '',
+      registrationId: regId,
+      pricingTier: registration.pricingTier === 'regular' ? 'Regular' : 'Early Bird',
+      paymentStatus: registration.paymentStatus || 'pending_verification',
+      syncStatus,
+      row,
+    },
+  };
+};
+
 /**
  * Post registration to Google Apps Script Webhook
  * Handles 302 redirects automatically via fetch(..., { redirect: 'follow' })
  */
-const syncRegistration = async (registration, syncStatus = 'SYNCED') => {
-  const row = formatRegistrationRow(registration, syncStatus);
-  const regId = registration.registrationId || 'PENDING';
+const syncRegistration = async (registration, syncStatus = 'SYNCED', options = {}) => {
+  const { row, payload } = buildWebhookPayload(registration, syncStatus, options);
+  const regId = payload.registrationId;
   const webhookUrl = config.googleSheetWebhookUrl;
 
   if (!webhookUrl) {
@@ -108,43 +155,6 @@ const syncRegistration = async (registration, syncStatus = 'SYNCED') => {
     );
     return { success: false, pendingWebhook: true, error: 'GOOGLE_SHEETS_WEBHOOK_URL not configured', row };
   }
-
-  const segment = registration.selectedSegment ||
-    (registration.runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : '10k Run');
-  const runningCategory = registration.runningCategory ||
-    (segment === 'Half Marathon (21.1K)' ? '21.1K' : '10k Run');
-
-  const payload = {
-    secret: config.googleSheetWebhookSecret || '',
-    timestamp: row[0],
-    segment,
-    selectedSegment: segment,
-    fullName: registration.fullName || '',
-    gender: registration.gender || '',
-    age: registration.age || '',
-    mobileNumber: registration.mobileNumber || '',
-    phone: registration.mobileNumber || '',
-    email: registration.email || '',
-    emailAddress: registration.email || '',
-    emergencyContact: registration.emergencyContact || '',
-    isJUStudent: registration.isJUStudent || 'No',
-    department: registration.isJUStudent === 'Yes' ? (registration.department || '') : 'N/A',
-    batch: registration.isJUStudent === 'Yes' ? (registration.batch || '') : 'N/A',
-    runningCategory,
-    tShirtSize: registration.tShirtSize || 'L',
-    previousExperience: registration.previousExperience || '',
-    payableFee: registration.amountBDT || 0,
-    amountBDT: registration.amountBDT || 0,
-    amount: registration.amountBDT || 0,
-    paymentMethod: registration.paymentMethod || '',
-    transactionId: (registration.transactionId || '').toUpperCase(),
-    senderNumber: registration.senderNumber || '',
-    senderMobileNumber: registration.senderNumber || '',
-    registrationId: regId,
-    pricingTier: registration.pricingTier === 'regular' ? 'Regular' : 'Early Bird',
-    syncStatus,
-    row,
-  };
 
   try {
     const response = await fetch(webhookUrl, {
@@ -167,9 +177,9 @@ const syncRegistration = async (registration, syncStatus = 'SYNCED') => {
 
     if (response.ok && (result.success !== false)) {
       logger.info(
-        `[Google Sheets Webhook Success] Registration ${regId} appended to tab '${result.tab || 'active'}' (row ${result.row || 'appended'}).`
+        `[Google Sheets Webhook Success] Registration ${regId} appended to tab '${result.tab || 'active'}' (row ${result.row || 'appended'}, emailSent=${Boolean(result.emailSent)}).`
       );
-      return { success: true, method: 'webhook', data: result, row };
+      return { success: true, method: 'webhook', emailSent: Boolean(result.emailSent), data: result, row };
     } else {
       const errMsg = result.error || responseText || `HTTP ${response.status}`;
       logger.warn(`[Google Sheets Webhook Warning] Webhook reported issue for ${regId}: ${errMsg}`);
@@ -178,6 +188,43 @@ const syncRegistration = async (registration, syncStatus = 'SYNCED') => {
   } catch (err) {
     logger.warn(`[Google Sheets Webhook Error] Failed to dispatch ${regId}: ${err.message}`);
     return { success: false, error: err.message, row };
+  }
+};
+
+/**
+ * Trigger Apps Script email delivery only (used if failover sheet row already saved and SMTP failed)
+ */
+const triggerEmailFallbackOnly = async (registration) => {
+  const webhookUrl = config.googleSheetWebhookUrl;
+  if (!webhookUrl) {
+    return { success: false, error: 'GOOGLE_SHEETS_WEBHOOK_URL not configured' };
+  }
+
+  const { payload } = buildWebhookPayload(registration, 'PENDING_MONGO_SYNC', {
+    action: 'send_email_only',
+    sendEmailFallback: true,
+  });
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (response.ok && result.success !== false && result.emailSent) {
+      logger.info(`[Apps Script Email Fallback Success] Confirmation email sent for ${payload.registrationId} via Google MailApp.`);
+      return { success: true, emailSent: true };
+    }
+
+    logger.warn(`[Apps Script Email Fallback Warning] Could not send email for ${payload.registrationId}: ${result.emailError || result.error || response.status}`);
+    return { success: false, error: result.emailError || result.error || `HTTP ${response.status}` };
+  } catch (err) {
+    logger.warn(`[Apps Script Email Fallback Error] ${payload.registrationId}: ${err.message}`);
+    return { success: false, error: err.message };
   }
 };
 
@@ -238,5 +285,6 @@ module.exports = {
   getDhakaTimestamp,
   isSheetsConfigured,
   syncRegistration,
+  triggerEmailFallbackOnly,
   readAllRows,
 };

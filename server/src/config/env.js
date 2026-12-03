@@ -1,6 +1,26 @@
 const dotenv = require('dotenv');
 dotenv.config();
 
+const cleanEnvString = (val, fallback = '') => {
+  if (val === undefined || val === null) return fallback;
+  return String(val).trim().replace(/^["']|["']$/g, '');
+};
+
+const normalizeSmtpPass = (rawPass, smtpHost) => {
+  const cleaned = cleanEnvString(rawPass, '');
+  if (!cleaned) return '';
+  // Strip accidental spaces from 16-char Gmail App Passwords (e.g. "abcd efgh ijkl mnop")
+  if (smtpHost.toLowerCase().includes('gmail') && /^[a-z0-9]{4}(\s+[a-z0-9]{4}){3}$/i.test(cleaned)) {
+    return cleaned.replace(/\s+/g, '');
+  }
+  return cleaned;
+};
+
+const smtpHost = cleanEnvString(process.env.SMTP_HOST, 'smtp.gmail.com');
+const smtpPort = parseInt(cleanEnvString(process.env.SMTP_PORT, '587'), 10) || 587;
+const smtpSecureEnv = cleanEnvString(process.env.SMTP_SECURE, '').toLowerCase();
+const smtpSecure = smtpPort === 465 ? true : smtpPort === 587 ? false : smtpSecureEnv === 'true';
+
 module.exports = {
   port: process.env.PORT || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -11,7 +31,7 @@ module.exports = {
   redisEnabled: process.env.REDIS_ENABLED !== 'false',
   rateLimitWindowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
   rateLimitMax: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000', 10),
-  
+
   // Official Event Info & Contacts
   eventTitle: 'ADVENTURE FEST 3.0',
   eventTagline: 'Their Home, Our Responsibility',
@@ -34,17 +54,19 @@ module.exports = {
   })(),
 
   // Email & SMTP Configuration
-  smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-  smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
-  smtpSecure: process.env.SMTP_SECURE === 'true',
-  smtpUser: process.env.SMTP_USER || 'connect.juas@gmail.com',
-  smtpPass: process.env.SMTP_PASS || '',
-  emailFrom: process.env.EMAIL_FROM || '"JUAS Adventure Fest 3.0" <connect.juas@gmail.com>',
-  autoSendOnSubmit: process.env.AUTO_SEND_ON_SUBMIT !== 'false', // Default true: auto-send email on registration receipt
+  smtpHost,
+  smtpPort,
+  smtpSecure,
+  smtpUser: cleanEnvString(process.env.SMTP_USER, 'connect.juas@gmail.com'),
+  smtpPass: normalizeSmtpPass(process.env.SMTP_PASS, smtpHost),
+  emailFrom: cleanEnvString(process.env.EMAIL_FROM, '"JUAS Adventure Fest 3.0" <connect.juas@gmail.com>'),
+  autoSendOnSubmit: !['false', '0', 'no'].includes(
+    cleanEnvString(process.env.AUTO_SEND_ON_SUBMIT, 'true').toLowerCase()
+  ),
 
   // Google Sheet Webhook Sync Integration & Failover
   googleSheetUrl: process.env.GOOGLE_SHEETS_URL || process.env.GOOGLE_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit?usp=sharing',
   googleSheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE',
-  googleSheetWebhookUrl: process.env.GOOGLE_SHEETS_WEBHOOK_URL || process.env.GOOGLE_SHEET_WEBHOOK_URL || '',
-  googleSheetWebhookSecret: process.env.GOOGLE_SHEETS_WEBHOOK_SECRET || process.env.GOOGLE_SHEET_WEBHOOK_SECRET || '',
+  googleSheetWebhookUrl: cleanEnvString(process.env.GOOGLE_SHEETS_WEBHOOK_URL || process.env.GOOGLE_SHEET_WEBHOOK_URL, ''),
+  googleSheetWebhookSecret: cleanEnvString(process.env.GOOGLE_SHEETS_WEBHOOK_SECRET || process.env.GOOGLE_SHEET_WEBHOOK_SECRET, ''),
 };
