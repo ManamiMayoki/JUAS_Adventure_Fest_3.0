@@ -56,6 +56,51 @@ const DEFAULT_HEADERS = [
 ];
 
 /**
+ * Resolve target sheet tab and official display labels once from incoming data
+ * without hardcoding a single event name.
+ */
+function resolveEventSegment(data) {
+  const rawSegment = (data.segment || data.event || data.selectedSegment || "").toString().trim();
+  const rawCategory = (data.runningCategory || "").toString().trim();
+  const combined = (rawSegment + " " + rawCategory).toLowerCase();
+
+  if (
+    combined.includes("half marathon") ||
+    combined.includes("half_marathon") ||
+    combined.includes("21.1")
+  ) {
+    return {
+      tabName: "Half_Marathon",
+      segmentLabel: "Half Marathon (21.1K)",
+      runningCategory: rawCategory || "21.1K"
+    };
+  }
+
+  if (
+    combined.includes("10k") ||
+    combined.includes("10k_run") ||
+    combined.includes("10.5")
+  ) {
+    return {
+      tabName: "10k_Run",
+      segmentLabel: "10k Run",
+      runningCategory: rawCategory || "10k Run"
+    };
+  }
+
+  const fallbackLabel = rawSegment || rawCategory || "JUAS Adventure Fest Event";
+  const safeTab = data.tabName
+    ? String(data.tabName).trim()
+    : fallbackLabel.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Registrations";
+
+  return {
+    tabName: safeTab,
+    segmentLabel: fallbackLabel,
+    runningCategory: rawCategory || fallbackLabel
+  };
+}
+
+/**
  * One-click authorization helper for Google Apps Script Editor.
  * Run this once inside the editor to approve `script.send_mail` OAuth scope.
  */
@@ -110,9 +155,9 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    let payload;
+    let data;
     try {
-      payload = JSON.parse(e.postData.contents);
+      data = JSON.parse(e.postData.contents);
     } catch (parseErr) {
       return ContentService.createTextOutput(JSON.stringify({
         success: false,
@@ -123,7 +168,7 @@ function doPost(e) {
     // 2. Optional Secret Authentication
     const configuredSecret = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET");
     if (configuredSecret) {
-      const incomingSecret = payload.secret || (e.parameter && e.parameter.secret);
+      const incomingSecret = data.secret || (e.parameter && e.parameter.secret);
       if (incomingSecret !== configuredSecret) {
         return ContentService.createTextOutput(JSON.stringify({
           success: false,
@@ -132,22 +177,28 @@ function doPost(e) {
       }
     }
 
-    // 2b. Fast path: email-only dispatch (e.g. payment confirmation / resend)
-    if (payload.action === "send_email_only") {
-      const emailResult = sendConfirmationEmail(payload, Boolean(payload.allowResend));
+    // 3. Resolve participant's segment once from data.segment / data.event / data.selectedSegment
+    const resolvedEvent = resolveEventSegment(data);
+    const targetTabName = resolvedEvent.tabName;
+
+    // 3b. Fast path: email-only dispatch (e.g. payment confirmation / resend)
+    if (data.action === "send_email_only") {
+      const emailResult = sendConfirmationEmail(data, resolvedEvent, Boolean(data.allowResend));
       return ContentService.createTextOutput(JSON.stringify({
         success: true,
         action: "send_email_only",
+        segment: resolvedEvent.segmentLabel,
+        tab: targetTabName,
         emailSent: emailResult.sent,
         emailSkippedDuplicate: Boolean(emailResult.skippedDuplicate),
         emailError: emailResult.error || null,
-        registrationId: payload.registrationId || null,
-        transactionId: payload.transactionId || null,
+        registrationId: data.registrationId || null,
+        transactionId: data.transactionId || null,
         timestamp: new Date().toISOString()
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 3. Open Spreadsheet
+    // 4. Open Spreadsheet
     let ss;
     try {
       ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -159,30 +210,7 @@ function doPost(e) {
       throw new Error("Could not access Google Spreadsheet with ID: " + SPREADSHEET_ID);
     }
 
-    // 4. Determine Target Tab Name
-    const segment = (payload.segment || payload.selectedSegment || "").toString().toLowerCase();
-    const category = (payload.runningCategory || "").toString().toLowerCase();
-
-    let targetTabName = "10k_Run";
-    if (
-      segment.includes("half") ||
-      segment.includes("21.1") ||
-      category.includes("21.1")
-    ) {
-      targetTabName = "Half_Marathon";
-    } else if (
-      segment.includes("10k") ||
-      category.includes("10k") ||
-      category.includes("10.5")
-    ) {
-      targetTabName = "10k_Run";
-    } else if (segment.includes("treasure")) {
-      targetTabName = "Treasure_Hunt";
-    } else if (payload.tabName) {
-      targetTabName = payload.tabName;
-    }
-
-    // 5. Get or Create Sheet
+    // 5. Get or Create Sheet for resolved segment tab
     let sheet = ss.getSheetByName(targetTabName);
     if (!sheet) {
       sheet = ss.insertSheet(targetTabName);
@@ -204,71 +232,71 @@ function doPost(e) {
       const h = norm(headerText);
 
       if (h.includes("timestamp") || h.includes("time") && !h.includes("limit")) {
-        return payload.timestamp || getDhakaTimestampFormatted();
+        return data.timestamp || getDhakaTimestampFormatted();
       }
       if (h === "segment" || h.includes("selectedsegment")) {
-        return payload.segment || payload.selectedSegment || (targetTabName === "Half_Marathon" ? "Half Marathon (21.1K)" : "10k Run");
+        return resolvedEvent.segmentLabel;
       }
       if (h.includes("fullname") || h === "name" || h.includes("participant")) {
-        return payload.fullName || payload.name || "";
+        return data.fullName || data.name || "";
       }
       if (h === "gender") {
-        return payload.gender || "";
+        return data.gender || "";
       }
       if (h === "age") {
-        return payload.age || "";
+        return data.age || "";
       }
       if (h.includes("mobilenumber") || h === "phone" || h === "mobile" || h.includes("contactnumber")) {
-        return "'" + (payload.mobileNumber || payload.phone || "");
+        return "'" + (data.mobileNumber || data.phone || "");
       }
       if (h.includes("email")) {
-        return payload.email || payload.emailAddress || "";
+        return data.email || data.emailAddress || "";
       }
       if (h.includes("emergency")) {
-        return "'" + (payload.emergencyContact || "");
+        return "'" + (data.emergencyContact || "");
       }
       if (h.includes("justudent") || h === "ju") {
-        return payload.isJUStudent || "No";
+        return data.isJUStudent || "No";
       }
       if (h.includes("department") || h === "dept") {
-        return payload.department || "N/A";
+        return data.department || "N/A";
       }
       if (h.includes("batch")) {
-        return payload.batch || "N/A";
+        return data.batch || "N/A";
       }
       if (h.includes("runningcategory") || h === "category") {
-        return payload.runningCategory || (targetTabName === "Half_Marathon" ? "21.1K" : "10k Run");
+        return resolvedEvent.runningCategory;
       }
       if (h.includes("tshirtsize") || h.includes("tshirt") || h.includes("size")) {
-        return payload.tShirtSize || "L";
+        return data.tShirtSize || "L";
       }
       if (h.includes("previousexperience") || h.includes("experience")) {
-        return payload.previousExperience || "";
+        return data.previousExperience || "";
       }
       if (h.includes("payablefee") || h.includes("fee") || h.includes("amount") || h.includes("bdt")) {
-        return Number(payload.fee || payload.amountBDT || payload.payableFee || payload.amount) || 0;
+        return Number(data.fee || data.amountBDT || data.payableFee || data.amount) || 0;
       }
       if (h.includes("paymentmethod") || h === "method") {
-        return payload.paymentMethod || "bKash";
+        return data.paymentMethod || "bKash";
       }
       if (h.includes("transactionid") || h.includes("trxid") || h.includes("txid")) {
-        return (payload.transactionId || "").toString().toUpperCase();
+        return (data.transactionId || "").toString().toUpperCase();
       }
       if (h.includes("sendermobile") || h.includes("sendernumber") || h.includes("sender")) {
-        return "'" + (payload.senderNumber || payload.senderMobileNumber || "");
+        return "'" + (data.senderNumber || data.senderMobileNumber || "");
       }
       if (h.includes("registrationid") || h.includes("regid")) {
-        return payload.registrationId || "";
+        return data.registrationId || "";
       }
       if (h.includes("pricingtier") || h.includes("tier")) {
-        return payload.pricingTier || "Early Bird";
+        return data.pricingTier || "Early Bird";
       }
       if (h.includes("syncstatus") || h.includes("sync")) {
-        return payload.syncStatus || "SYNCED";
+        return data.syncStatus || "SYNCED";
       }
 
-      if (payload[headerText] !== undefined) {
-        return payload[headerText];
+      if (data[headerText] !== undefined) {
+        return data[headerText];
       }
 
       return "";
@@ -280,26 +308,27 @@ function doPost(e) {
     });
 
     const hasValues = newRow.some(function (v) { return v !== ""; });
-    const rowToAppend = hasValues ? newRow : (payload.row || []);
+    const rowToAppend = hasValues ? newRow : (data.row || []);
 
     sheet.appendRow(rowToAppend);
     const lastRowIndex = sheet.getLastRow();
 
-    // 9. Automatically send confirmation email via Google MailApp (unless explicitly disabled)
+    // 9. Automatically send confirmation email matched dynamically to resolvedEvent
     let emailResult = { sent: false };
-    if (payload.sendEmail !== false && payload.skipEmail !== true) {
-      emailResult = sendConfirmationEmail(payload, false);
+    if (data.sendEmail !== false && data.skipEmail !== true) {
+      emailResult = sendConfirmationEmail(data, resolvedEvent, false);
     }
 
     return ContentService.createTextOutput(JSON.stringify({
       success: true,
       message: "Registration successfully recorded in " + targetTabName,
+      segment: resolvedEvent.segmentLabel,
       tab: targetTabName,
       row: lastRowIndex,
       emailSent: Boolean(emailResult.sent),
       emailError: emailResult.error || null,
-      registrationId: payload.registrationId || null,
-      transactionId: payload.transactionId || null,
+      registrationId: data.registrationId || null,
+      transactionId: data.transactionId || null,
       timestamp: new Date().toISOString()
     })).setMimeType(ContentService.MimeType.JSON);
 
@@ -316,13 +345,14 @@ function doPost(e) {
 }
 
 /**
- * Send official JUAS Adventure Fest 3.0 confirmation email via MailApp.
+ * Send official JUAS Adventure Fest 3.0 confirmation email via MailApp
+ * dynamically tailored to the resolved segment (e.g. Half Marathon (21.1K) or 10k Run).
  * Always catches errors cleanly so email delivery failures never break the sheet save.
  */
-function sendConfirmationEmail(payload, allowResend) {
-  const recipient = (payload.email || payload.emailAddress || "").toString().trim();
-  const regId = (payload.registrationId || "JUAS-3.0").toString().trim();
-  const trxId = (payload.transactionId || "").toString().trim().toUpperCase();
+function sendConfirmationEmail(data, resolvedEvent, allowResend) {
+  const recipient = (data.email || data.emailAddress || "").toString().trim();
+  const regId = (data.registrationId || "JUAS-3.0").toString().trim();
+  const trxId = (data.transactionId || "").toString().trim().toUpperCase();
 
   if (!recipient || recipient.indexOf("@") === -1) {
     return { sent: false, error: "Invalid or missing recipient email" };
@@ -335,38 +365,39 @@ function sendConfirmationEmail(payload, allowResend) {
   }
 
   try {
-    const fullName = escapeHtml_(payload.fullName || payload.name || "Participant");
-    const segmentName = escapeHtml_(
-      payload.segment ||
-      payload.selectedSegment ||
-      ((payload.runningCategory || "").toString().indexOf("21.1") !== -1 ? "Half Marathon (21.1K)" : "10k Run")
-    );
-    const runningCategory = escapeHtml_(payload.runningCategory || segmentName);
-    const tShirtSize = escapeHtml_(payload.tShirtSize || "L");
-    const participantType = payload.isJUStudent === "Yes"
-      ? "JU Student (" + escapeHtml_(payload.department || "") + " " + escapeHtml_(payload.batch || "") + ")"
+    const eventInfo = resolvedEvent || resolveEventSegment(data);
+    const fullName = escapeHtml_(data.fullName || data.name || "Participant");
+    const segmentLabel = escapeHtml_(eventInfo.segmentLabel);
+    const runningCategory = escapeHtml_(eventInfo.runningCategory);
+    const tShirtSize = escapeHtml_(data.tShirtSize || "L");
+    const participantType = data.isJUStudent === "Yes"
+      ? "JU Student (" + escapeHtml_(data.department || "") + " " + escapeHtml_(data.batch || "") + ")"
       : "General Participant";
-    const fee = escapeHtml_(String(payload.fee || payload.amountBDT || payload.payableFee || payload.amount || 0));
-    const paymentMethod = escapeHtml_(payload.paymentMethod || "bKash");
-    const statusLabel = payload.paymentStatus === "confirmed" ? "CONFIRMED" : "RECEIVED (VERIFICATION IN QUEUE)";
+    const fee = escapeHtml_(String(data.fee || data.amountBDT || data.payableFee || data.amount || 0));
+    const paymentMethod = escapeHtml_(data.paymentMethod || "bKash");
+    const statusLabel = data.paymentStatus === "confirmed" ? "CONFIRMED" : "RECEIVED (VERIFICATION IN QUEUE)";
+
+    const emailSubject = "[CONFIRMED] " + eventInfo.segmentLabel + " Registration Pass - " + regId + " | JUAS Adventure Fest 3.0";
+    const headerBadge = "OFFICIAL " + eventInfo.segmentLabel.toUpperCase() + " PASS // JUAS 2027";
 
     const htmlBody = [
       '<div style="font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;background-color:#0b0f19;color:#f1f5f9;margin:0;padding:20px;">',
       '  <div style="max-width:600px;margin:0 auto;background-color:#131b2e;border:1px solid #00e5ff44;border-radius:12px;overflow:hidden;">',
       '    <div style="background:linear-gradient(135deg,#0b0f19 0%,#17223b 100%);padding:28px 24px;text-align:center;border-bottom:2px solid #00e5ff;">',
-      '      <div style="display:inline-block;background:rgba(0,229,255,0.15);color:#00e5ff;font-family:monospace;font-size:12px;font-weight:bold;padding:4px 12px;border-radius:9999px;border:1px solid #00e5ff66;margin-bottom:10px;">OFFICIAL CONFIRMATION // JUAS 2027</div>',
+      '      <div style="display:inline-block;background:rgba(0,229,255,0.15);color:#00e5ff;font-family:monospace;font-size:12px;font-weight:bold;padding:4px 12px;border-radius:9999px;border:1px solid #00e5ff66;margin-bottom:10px;">' + escapeHtml_(headerBadge) + '</div>',
       '      <h1 style="color:#ffffff;font-size:26px;font-weight:800;margin:0 0 6px 0;letter-spacing:0.5px;">ADVENTURE FEST 3.0</h1>',
-      '      <p style="color:#ff9e00;font-size:14px;font-style:italic;margin:0;">"Their Home, Our Responsibility"</p>',
+      '      <div style="color:#00e5ff;font-family:monospace;font-size:14px;font-weight:700;margin:0 0 4px 0;">' + segmentLabel + '</div>',
+      '      <p style="color:#ff9e00;font-size:13px;font-style:italic;margin:0;">"Their Home, Our Responsibility"</p>',
       '    </div>',
       '    <div style="padding:26px 24px;">',
       '      <p style="font-size:18px;font-weight:600;color:#ffffff;margin:0 0 14px 0;">Hello ' + fullName + ',</p>',
       '      <p style="color:#cbd5e1;line-height:1.6;font-size:14px;margin:0 0 18px 0;">',
-      '        Congratulations! Your registration for <strong>Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been officially received and recorded.',
+      '        Congratulations! Your registration for <strong style="color:#00e5ff;">' + segmentLabel + '</strong> at <strong>JUAS Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been officially received and recorded.',
       '      </p>',
       '      <table style="width:100%;border-collapse:collapse;background-color:#0b0f19;border:1px solid #1e293b;border-radius:8px;margin:16px 0;">',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Registration ID</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#00e5ff;font-family:monospace;font-weight:bold;text-align:right;font-size:14px;">' + escapeHtml_(regId) + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Participant Name</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + fullName + '</td></tr>',
-      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Segment</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#ff9e00;font-weight:600;text-align:right;font-size:13px;">' + segmentName + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Registered Event / Segment</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#00e5ff;font-weight:700;text-align:right;font-size:13px;">' + segmentLabel + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Running Category</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#ff9e00;font-weight:600;text-align:right;font-size:13px;">' + runningCategory + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">T-Shirt Size</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + tShirtSize + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Participant Type</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + participantType + '</td></tr>',
@@ -376,14 +407,14 @@ function sendConfirmationEmail(payload, allowResend) {
       '        <tr><td style="padding:10px 14px;color:#94a3b8;font-size:13px;">Payment Status</td><td style="padding:10px 14px;color:#10b981;font-weight:bold;text-align:right;font-size:13px;">' + statusLabel + '</td></tr>',
       '      </table>',
       '      <div style="background:rgba(255,158,0,0.08);border-left:4px solid #ff9e00;padding:14px 18px;border-radius:4px;margin:20px 0;font-size:13px;line-height:1.6;color:#cbd5e1;">',
-      '        <strong style="color:#ff9e00;display:block;margin-bottom:4px;">🏁 Race Starting Point & Schedule:</strong>',
+      '        <strong style="color:#ff9e00;display:block;margin-bottom:4px;">🏁 ' + segmentLabel + ' — Starting Point & Schedule:</strong>',
       '        <strong>Race Starting Point:</strong> Central Shaheed Minar, Jahangirnagar University<br>',
       '        <strong>Festival Dates:</strong> 28–30 January, 2027 (Marathon Day: 30 January, Saturday)<br>',
       '        <strong>Reporting Time:</strong> 05:30 AM (Runners must report at least 30 minutes prior)<br>',
       '        <strong>Kit Distribution & Expo:</strong> Zahir Raihan Auditorium, JU',
       '      </div>',
       '      <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin:0;">',
-      '        Please keep this confirmation email and your Registration ID (<strong>' + escapeHtml_(regId) + '</strong>) for bib & kit collection.',
+      '        Please keep this confirmation email and your Registration ID (<strong>' + escapeHtml_(regId) + '</strong>) for <strong>' + segmentLabel + '</strong> bib & kit collection.',
       '      </p>',
       '    </div>',
       '    <div style="background-color:#080c14;padding:18px 24px;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #1e293b;">',
@@ -397,13 +428,13 @@ function sendConfirmationEmail(payload, allowResend) {
 
     MailApp.sendEmail({
       to: recipient,
-      subject: "[CONFIRMED] JUAS Adventure Fest 3.0 Registration Pass - " + regId,
+      subject: emailSubject,
       htmlBody: htmlBody,
       name: "JUAS Adventure Fest 3.0"
     });
 
     cache.put(dedupeKey, "1", 21600); // 6 hours deduplication window
-    return { sent: true };
+    return { sent: true, segment: eventInfo.segmentLabel };
   } catch (mailErr) {
     return { sent: false, error: mailErr.message };
   }
