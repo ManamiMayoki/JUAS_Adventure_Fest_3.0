@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 
 const QuestContext = createContext(null);
 
@@ -17,26 +17,46 @@ export const QuestProvider = ({ children }) => {
   const [selectedSegments, setSelectedSegments] = useState([]);
   const [registrationSuccessData, setRegistrationSuccessData] = useState(null);
 
-  // Monitor scroll progress across zones
+  const lastZoneRef = useRef(0);
+  const lastStarsRef = useRef(1);
+
+  // Monitor scroll progress across zones (rAF-throttled & deduplicated to prevent scroll jank)
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = null;
+
+    const updateScrollState = () => {
+      rafId = null;
       const scrollPos = window.scrollY;
       const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
       const progress = Math.min(Math.max(scrollPos / (totalHeight || 1), 0), 1);
 
-      // Determine active zone index (0-4)
       const zoneIdx = Math.min(Math.floor(progress * CAMPUS_ZONES.length), CAMPUS_ZONES.length - 1);
-      setCurrentZoneIndex(zoneIdx);
+      if (zoneIdx !== lastZoneRef.current) {
+        lastZoneRef.current = zoneIdx;
+        setCurrentZoneIndex(zoneIdx);
+      }
 
-      // Dynamically calculate wanted star meter based on exploration & selections
       let baseStars = 1 + zoneIdx;
       if (selectedSegments.length > 0) baseStars = Math.max(baseStars, 3);
       if (registrationSuccessData) baseStars = 5;
-      setQuestStars(Math.min(baseStars, 5));
+      const nextStars = Math.min(baseStars, 5);
+      if (nextStars !== lastStarsRef.current) {
+        lastStarsRef.current = nextStars;
+        setQuestStars(nextStars);
+      }
+    };
+
+    const handleScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScrollState);
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, [selectedSegments, registrationSuccessData]);
 
   return (

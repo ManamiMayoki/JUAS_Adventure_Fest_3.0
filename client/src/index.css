@@ -93,10 +93,22 @@
   animation: starPulse 2s ease-in-out infinite;
 }
 
-/* Custom Fox / Bird Cursor active state (enabled only when non-touch mouse pointer is active) */
-body.wildlife-custom-cursor,
-body.wildlife-custom-cursor * {
-  cursor: none !important;
+/* Reduce mobile GPU blur compositing overhead for smoother phone scrolling */
+@media (max-width: 767px), (pointer: coarse) {
+  .hud-panel,
+  .hud-panel-glow {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(18, 24, 41, 0.92);
+  }
+}
+
+/* Custom Fox / Bird Cursor active state (laptop/desktop only) */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  body.wildlife-custom-cursor,
+  body.wildlife-custom-cursor * {
+    cursor: none !important;
+  }
 }
 
 /* ==========================================================================

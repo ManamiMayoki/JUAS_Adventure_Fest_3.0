@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { WildernessTerrain } from './WildernessTerrain';
 import { FoxMascot } from './FoxMascot';
@@ -18,12 +18,48 @@ const CameraParallaxRig = () => {
 };
 
 export const WildernessCanvas = () => {
+  const containerRef = useRef(null);
+  const [isActive, setIsActive] = useState(true);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+
+    let inViewport = true;
+    let tabVisible = document.visibilityState !== 'hidden';
+
+    const syncActiveState = () => {
+      setIsActive(inViewport && tabVisible);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewport = entry.isIntersecting;
+        syncActiveState();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(el);
+
+    const handleVisibilityChange = () => {
+      tabVisible = document.visibilityState !== 'hidden';
+      syncActiveState();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
   return (
-    <div className="w-full h-full relative cursor-grab active:cursor-grabbing select-none">
+    <div ref={containerRef} className="w-full h-full relative cursor-grab active:cursor-grabbing select-none">
       <Canvas
+        frameloop={isActive ? 'always' : 'never'}
         camera={{ position: [0, 4.0, 9.2], fov: 46 }}
-        dpr={[1, 1.5]}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        dpr={[1, 1.25]}
+        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false }}
         shadows
       >
         <Suspense fallback={null}>
@@ -44,8 +80,8 @@ export const WildernessCanvas = () => {
             intensity={1.6}
             color="#FFC87A"
             castShadow
-            shadow-mapSize-width={1024}
-            shadow-mapSize-height={1024}
+            shadow-mapSize-width={512}
+            shadow-mapSize-height={512}
             shadow-bias={-0.0005}
           />
 

@@ -211,6 +211,7 @@ export const MemoriesGallery = () => {
                     src={item.image}
                     alt={item.title}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => {
                       e.target.style.display = 'none';
@@ -223,22 +224,22 @@ export const MemoriesGallery = () => {
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none">
                     <span
                       style={{ color: item.accent, borderColor: `${item.accent}66` }}
-                      className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[#0B0F19]/85 border backdrop-blur-sm"
+                      className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[#0B0F19]/90 border"
                     >
                       {item.tag}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-300 bg-[#0B0F19]/85 px-2 py-0.5 rounded border border-[#2A3655]/40 backdrop-blur-sm">
+                    <span className="text-[10px] font-mono text-slate-300 bg-[#0B0F19]/90 px-2 py-0.5 rounded border border-[#2A3655]/40">
                       {item.date}
                     </span>
                   </div>
 
                   {/* Bottom Location Indicator & Zoom Hint */}
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none text-xs font-mono text-slate-200">
-                    <div className="flex items-center gap-1.5 truncate bg-[#0B0F19]/80 px-2 py-1 rounded backdrop-blur-sm">
+                    <div className="flex items-center gap-1.5 truncate bg-[#0B0F19]/85 px-2 py-1 rounded">
                       <MapPin className="w-3.5 h-3.5 text-[#FF9E00] shrink-0" />
                       <span className="truncate">{item.location}</span>
                     </div>
-                    <div className="bg-[#0B0F19]/80 p-1 rounded backdrop-blur-sm group-hover:text-[#00E5FF] transition-colors">
+                    <div className="bg-[#0B0F19]/85 p-1 rounded group-hover:text-[#00E5FF] transition-colors">
                       <ZoomIn className="w-3.5 h-3.5" />
                     </div>
                   </div>
