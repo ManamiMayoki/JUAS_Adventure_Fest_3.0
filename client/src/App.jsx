@@ -11,7 +11,6 @@ import { CampusMapSchedule } from './components/schedule/CampusMapSchedule';
 import { MemoriesGallery } from './components/gallery/MemoriesGallery';
 import { IndividualRegistrationModal } from './components/registration/IndividualRegistrationModal';
 import { FAQSection } from './components/faq/FAQSection';
-import { CampusRadar } from './components/hud/CampusRadar';
 import { WildlifeCursorEffects } from './components/hud/WildlifeCursorEffects';
 import { Footer } from './components/layout/Footer';
 import { ParticipantLookup } from './components/dashboard/ParticipantLookup';
@@ -67,9 +66,6 @@ export function App() {
         {/* Knowledge Base & FAQs */}
         <FAQSection />
       </main>
-
-      {/* Interactive Bottom-Left Radar HUD Widget */}
-      <CampusRadar />
 
       {/* Footer */}
       <Footer />
