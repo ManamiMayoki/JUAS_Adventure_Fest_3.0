@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const Registration = require('../models/Registration');
 const { generateQRCodeDataURL } = require('../utils/qrGenerator');
-const { sendConfirmationEmail, isSmtpConfigured } = require('../utils/emailService');
 const { syncRegistration, triggerEmailFallbackOnly, readAllRows } = require('../services/googleSheetService');
 const { getClient } = require('../config/redis');
 const config = require('../config/env');
@@ -51,48 +50,26 @@ const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmoun
 
 /**
  * Background post-registration pipeline for MongoDB-saved registrations:
- * Sends confirmation email via SMTP first (when configured), falling back to Apps Script
- * MailApp ONLY when SMTP is unconfigured or fails — guaranteeing zero duplicate emails.
+ * Dispatches row + confirmation email via Google Apps Script Webhook (bypassing Render blocked SMTP ports).
  */
 const runPostRegistrationTasks = async (registration) => {
   try {
-    let emailDeliveredViaSmtp = false;
-
-    if (config.autoSendOnSubmit) {
-      if (isSmtpConfigured()) {
-        const emailResult = await sendConfirmationEmail(registration);
-        if (emailResult && emailResult.success) {
-          emailDeliveredViaSmtp = true;
-          await Registration.updateOne(
-            { _id: registration._id },
-            { $set: { confirmationEmailSent: true, confirmationEmailSentAt: new Date() } }
-          ).catch((err) => logger.warn(`[Mongo Email Flag Warning] ${err.message}`));
-        } else {
-          logger.warn(
-            `[Auto-Email Fallback] SMTP failed for ${registration.registrationId} (${emailResult?.error || 'unknown'}). ` +
-            'Requesting Google Apps Script MailApp fallback.'
-          );
-        }
-      } else {
-        logger.warn(
-          `[Auto-Email Config Notice] SMTP credentials missing on server for ${registration.registrationId}. ` +
-          'Delegating email delivery to Google Apps Script MailApp fallback.'
-        );
-      }
-    }
-
-    const shouldFallbackEmail = config.autoSendOnSubmit && !emailDeliveredViaSmtp;
     const sheetRes = await syncRegistration(registration, 'SYNCED', {
-      sendEmailFallback: shouldFallbackEmail,
+      sendEmail: config.autoSendOnSubmit,
     });
 
     const mongoUpdates = {};
     if (sheetRes && sheetRes.success) {
       mongoUpdates.googleSheetSynced = true;
       mongoUpdates.googleSheetSyncedAt = new Date();
-      if (sheetRes.emailSent && !emailDeliveredViaSmtp) {
+      if (sheetRes.emailSent) {
         mongoUpdates.confirmationEmailSent = true;
         mongoUpdates.confirmationEmailSentAt = new Date();
+      } else if (config.autoSendOnSubmit && sheetRes.data?.emailError) {
+        logger.warn(
+          `[Apps Script Email Notice] Registration ${registration.registrationId} saved to sheet, ` +
+          `but MailApp reported: ${sheetRes.data.emailError}`
+        );
       }
     }
 
@@ -299,8 +276,6 @@ exports.createRegistration = async (req, res, next) => {
     createdAt: new Date(),
   };
 
-  const smtpConfigured = isSmtpConfigured();
-
   try {
     const qrPayload = JSON.stringify({
       id: fallbackRegistrationId,
@@ -313,11 +288,10 @@ exports.createRegistration = async (req, res, next) => {
       fest: 'JUAS Adventure Fest 3.0',
     });
 
-    // Write to Google Sheet (using Apps Script MailApp immediately if SMTP is not configured)
-    // in parallel with generating QR code
+    // Write to Google Sheet + automatically trigger Apps Script MailApp confirmation email
     const [sheetSyncResult, qrCodeDataUrl] = await Promise.all([
       syncRegistration(fallbackRecord, 'PENDING_MONGO_SYNC', {
-        sendEmailFallback: config.autoSendOnSubmit && !smtpConfigured,
+        sendEmail: config.autoSendOnSubmit,
       }),
       generateQRCodeDataURL(qrPayload).catch(() => null),
     ]);
@@ -328,19 +302,7 @@ exports.createRegistration = async (req, res, next) => {
       fallbackRecord.qrCodeDataUrl = qrCodeDataUrl;
       fallbackRecord.confirmationEmailSent = Boolean(sheetSyncResult.emailSent);
 
-      // If SMTP IS configured, send via Nodemailer in background; if runtime SMTP fails,
-      // fall back to Apps Script email-only call (deduped via CacheService)
-      if (config.autoSendOnSubmit && smtpConfigured) {
-        setImmediate(async () => {
-          const emailRes = await sendConfirmationEmail(fallbackRecord);
-          if (!emailRes || !emailRes.success) {
-            logger.warn(`[Failover Email Fallback] SMTP failed for ${fallbackRegistrationId} (${emailRes?.error || 'unknown'}). Invoking Apps Script email fallback.`);
-            await triggerEmailFallbackOnly(fallbackRecord);
-          }
-        });
-      }
-
-      logger.info(`[Failover Success] Registration ${fallbackRegistrationId} safely recorded in Google Sheets backup.`);
+      logger.info(`[Failover Success] Registration ${fallbackRegistrationId} safely recorded in Google Sheets backup (emailSent=${fallbackRecord.confirmationEmailSent}).`);
 
       return res.status(201).json({
         success: true,
@@ -523,16 +485,14 @@ exports.confirmPayment = async (req, res, next) => {
     registration.paymentStatus = 'confirmed';
     await registration.save();
 
-    // Trigger confirmation email
-    const emailResult = await sendConfirmationEmail(registration);
+    // Trigger confirmation email cleanly via Google Apps Script MailApp webhook
+    const emailResult = await triggerEmailFallbackOnly(registration, { allowResend: true });
     if (emailResult && emailResult.success) {
       await Registration.updateOne(
         { _id: registration._id },
         { $set: { confirmationEmailSent: true, confirmationEmailSentAt: new Date() } }
       );
       registration.confirmationEmailSent = true;
-    } else if (!emailResult?.success) {
-      await triggerEmailFallbackOnly(registration);
     }
 
     try {
@@ -569,7 +529,7 @@ exports.syncSheets = async (req, res, next) => {
       const unsyncedMongoRecords = await Registration.find({ googleSheetSynced: { $ne: true } }).limit(100);
       for (const record of unsyncedMongoRecords) {
         try {
-          const syncRes = await syncRegistration(record, 'SYNCED', { sendEmailFallback: false });
+          const syncRes = await syncRegistration(record, 'SYNCED', { sendEmail: false });
           if (syncRes && syncRes.success) {
             await Registration.updateOne(
               { _id: record._id },

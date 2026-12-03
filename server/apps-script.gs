@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * JUAS ADVENTURE FEST 3.0 — GOOGLE APPS SCRIPT WEBHOOK DISPATCHER
+ * JUAS ADVENTURE FEST 3.0 — GOOGLE APPS SCRIPT WEBHOOK + EMAIL DISPATCHER
  * ============================================================================
  * Spreadsheet ID: 1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE
  * Tabs: "Half_Marathon" (21.1K) and "10k_Run" (10K / 10.5K)
@@ -14,21 +14,18 @@
  * Optional Extra Columns:
  * [19] Registration ID         [20] Pricing Tier         [21] Sync Status
  *
- * HOW TO DEPLOY:
+ * HOW TO DEPLOY & AUTHORIZE EMAIL:
  * 1. Open the Google Sheet:
  *    https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit
- * 2. In the top menu, go to: Extensions -> Apps Script.
- * 3. Delete any default code and paste this entire script.
- * 4. (Optional) In Project Settings -> Script Properties, add:
- *    Property: WEBHOOK_SECRET, Value: <your_secret_token>
- * 5. Click "Deploy" (top right) -> "Manage deployments" -> Edit (or "New deployment").
- * 6. Select type: "Web app".
- *    - Description: "JUAS 3.0 Registration Webhook + Email Fallback"
+ * 2. Go to Extensions -> Apps Script, delete existing code, and paste this script.
+ * 3. Select "authorizeEmail" in the top function dropdown and click "Run" once
+ *    to approve the Google `script.send_mail` OAuth scope in one click.
+ * 4. Click "Deploy" -> "Manage deployments" -> Edit (or "New deployment"):
+ *    - Type: "Web app"
  *    - Execute as: "Me" (your Google account)
- *    - Who has access: "Anyone" (Required so Render backend can POST)
- * 7. Click "Deploy", authorize Spreadsheet + MailApp permissions when prompted.
- * 8. Copy the Web App URL (e.g., https://script.google.com/macros/s/.../exec)
- *    and set it as GOOGLE_SHEETS_WEBHOOK_URL in your server's .env / Render environment variables.
+ *    - Who has access: "Anyone"
+ * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec) and set it
+ *    as GOOGLE_SHEETS_WEBHOOK_URL in your Render backend environment variables.
  * ============================================================================
  */
 
@@ -59,15 +56,32 @@ const DEFAULT_HEADERS = [
 ];
 
 /**
+ * One-click authorization helper for Google Apps Script Editor.
+ * Run this once inside the editor to approve `script.send_mail` OAuth scope.
+ */
+function authorizeEmail() {
+  const quota = MailApp.getRemainingDailyQuota();
+  Logger.log("MailApp authorized successfully. Remaining daily email quota: " + quota);
+  return { authorized: true, remainingDailyQuota: quota };
+}
+
+/**
  * Health check endpoint for testing deployment
  */
 function doGet(e) {
+  let quota = null;
+  try {
+    quota = MailApp.getRemainingDailyQuota();
+  } catch (err) {
+    quota = "unverified: " + err.message;
+  }
+
   return ContentService.createTextOutput(JSON.stringify({
     status: "ok",
-    service: "JUAS Adventure Fest 3.0 Google Sheets Webhook",
+    service: "JUAS Adventure Fest 3.0 Google Sheets Webhook & Email Service",
     spreadsheetId: SPREADSHEET_ID,
     tabs: ["Half_Marathon", "10k_Run"],
-    remainingDailyEmails: MailApp.getRemainingDailyQuota(),
+    remainingDailyEmails: quota,
     timestamp: new Date().toISOString()
   })).setMimeType(ContentService.MimeType.JSON);
 }
@@ -118,9 +132,9 @@ function doPost(e) {
       }
     }
 
-    // 2b. Fast path: email-only fallback invocation (never appends duplicate row)
+    // 2b. Fast path: email-only dispatch (e.g. payment confirmation / resend)
     if (payload.action === "send_email_only") {
-      const emailResult = sendConfirmationEmailFallback(payload);
+      const emailResult = sendConfirmationEmail(payload, Boolean(payload.allowResend));
       return ContentService.createTextOutput(JSON.stringify({
         success: true,
         action: "send_email_only",
@@ -232,7 +246,7 @@ function doPost(e) {
         return payload.previousExperience || "";
       }
       if (h.includes("payablefee") || h.includes("fee") || h.includes("amount") || h.includes("bdt")) {
-        return Number(payload.amountBDT || payload.payableFee || payload.amount) || 0;
+        return Number(payload.fee || payload.amountBDT || payload.payableFee || payload.amount) || 0;
       }
       if (h.includes("paymentmethod") || h === "method") {
         return payload.paymentMethod || "bKash";
@@ -271,10 +285,10 @@ function doPost(e) {
     sheet.appendRow(rowToAppend);
     const lastRowIndex = sheet.getLastRow();
 
-    // 9. Optional confirmation email fallback (only when server requests it)
+    // 9. Automatically send confirmation email via Google MailApp (unless explicitly disabled)
     let emailResult = { sent: false };
-    if (payload.sendEmailFallback === true) {
-      emailResult = sendConfirmationEmailFallback(payload);
+    if (payload.sendEmail !== false && payload.skipEmail !== true) {
+      emailResult = sendConfirmationEmail(payload, false);
     }
 
     return ContentService.createTextOutput(JSON.stringify({
@@ -282,7 +296,7 @@ function doPost(e) {
       message: "Registration successfully recorded in " + targetTabName,
       tab: targetTabName,
       row: lastRowIndex,
-      emailSent: emailResult.sent,
+      emailSent: Boolean(emailResult.sent),
       emailError: emailResult.error || null,
       registrationId: payload.registrationId || null,
       transactionId: payload.transactionId || null,
@@ -302,9 +316,10 @@ function doPost(e) {
 }
 
 /**
- * Send confirmation email via Google MailApp with CacheService deduplication
+ * Send official JUAS Adventure Fest 3.0 confirmation email via MailApp.
+ * Always catches errors cleanly so email delivery failures never break the sheet save.
  */
-function sendConfirmationEmailFallback(payload) {
+function sendConfirmationEmail(payload, allowResend) {
   const recipient = (payload.email || payload.emailAddress || "").toString().trim();
   const regId = (payload.registrationId || "JUAS-3.0").toString().trim();
   const trxId = (payload.transactionId || "").toString().trim().toUpperCase();
@@ -313,50 +328,71 @@ function sendConfirmationEmailFallback(payload) {
     return { sent: false, error: "Invalid or missing recipient email" };
   }
 
-  // Prevent duplicate confirmation emails for the same transaction/registration
   const dedupeKey = "juas_email_" + (trxId || regId).replace(/[^A-Za-z0-9_-]/g, "");
   const cache = CacheService.getScriptCache();
-  if (cache.get(dedupeKey)) {
+  if (!allowResend && cache.get(dedupeKey)) {
     return { sent: true, skippedDuplicate: true };
   }
 
   try {
     const fullName = escapeHtml_(payload.fullName || payload.name || "Participant");
-    const category = escapeHtml_(payload.runningCategory || payload.segment || "Running");
+    const segmentName = escapeHtml_(
+      payload.segment ||
+      payload.selectedSegment ||
+      ((payload.runningCategory || "").toString().indexOf("21.1") !== -1 ? "Half Marathon (21.1K)" : "10k Run")
+    );
+    const runningCategory = escapeHtml_(payload.runningCategory || segmentName);
     const tShirtSize = escapeHtml_(payload.tShirtSize || "L");
     const participantType = payload.isJUStudent === "Yes"
       ? "JU Student (" + escapeHtml_(payload.department || "") + " " + escapeHtml_(payload.batch || "") + ")"
       : "General Participant";
-    const fee = escapeHtml_(String(payload.amountBDT || payload.payableFee || payload.amount || 0));
-    const method = escapeHtml_(payload.paymentMethod || "bKash");
+    const fee = escapeHtml_(String(payload.fee || payload.amountBDT || payload.payableFee || payload.amount || 0));
+    const paymentMethod = escapeHtml_(payload.paymentMethod || "bKash");
     const statusLabel = payload.paymentStatus === "confirmed" ? "CONFIRMED" : "RECEIVED (VERIFICATION IN QUEUE)";
 
     const htmlBody = [
-      '<div style="font-family:Segoe UI,Tahoma,sans-serif;background:#0b0f19;color:#f1f5f9;padding:20px;">',
-      '<div style="max-width:600px;margin:0 auto;background:#131b2e;border:1px solid #00e5ff44;border-radius:12px;overflow:hidden;">',
-      '<div style="background:#0b0f19;padding:24px;text-align:center;border-bottom:2px solid #00e5ff;">',
-      '<div style="color:#00e5ff;font-family:monospace;font-size:12px;font-weight:bold;margin-bottom:8px;">OFFICIAL CONFIRMATION // JUAS 2027</div>',
-      '<h1 style="color:#ffffff;margin:0;font-size:24px;">ADVENTURE FEST 3.0</h1>',
-      '<p style="color:#ff9e00;font-style:italic;margin:6px 0 0 0;font-size:13px;">"Their Home, Our Responsibility"</p>',
-      '</div>',
-      '<div style="padding:24px;">',
-      '<p style="font-size:16px;color:#ffffff;">Hello ' + fullName + ',</p>',
-      '<p style="font-size:14px;color:#cbd5e1;line-height:1.6;">Congratulations! Your registration for <strong>Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been received and recorded.</p>',
-      '<div style="background:#0b0f19;border:1px solid #1e293b;border-radius:8px;padding:16px;margin:18px 0;font-size:13px;">',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Registration ID:</span> <strong style="color:#00e5ff;font-family:monospace;">' + escapeHtml_(regId) + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Running Category:</span> <strong style="color:#ff9e00;">' + category + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">T-Shirt Size:</span> <strong>' + tShirtSize + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Participant Type:</span> <strong>' + participantType + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Registration Fee:</span> <strong style="color:#00e5ff;">৳ ' + fee + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Payment Method:</span> <strong>' + method + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Transaction ID:</span> <strong style="font-family:monospace;">' + escapeHtml_(trxId) + '</strong></p>',
-      '<p style="margin:6px 0;"><span style="color:#94a3b8;">Status:</span> <strong style="color:#10b981;">' + statusLabel + '</strong></p>',
-      '</div>',
-      '<p style="font-size:13px;color:#cbd5e1;"><strong>Event Dates:</strong> 28–30 January, 2027<br><strong>Race Starting Point:</strong> Central Shaheed Minar, Jahangirnagar University</p>',
-      '</div>',
-      '<div style="background:#080c14;padding:16px;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #1e293b;">',
-      'Jahangirnagar University Adventure Society (JUAS) • connect.juas@gmail.com',
-      '</div></div></div>'
+      '<div style="font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;background-color:#0b0f19;color:#f1f5f9;margin:0;padding:20px;">',
+      '  <div style="max-width:600px;margin:0 auto;background-color:#131b2e;border:1px solid #00e5ff44;border-radius:12px;overflow:hidden;">',
+      '    <div style="background:linear-gradient(135deg,#0b0f19 0%,#17223b 100%);padding:28px 24px;text-align:center;border-bottom:2px solid #00e5ff;">',
+      '      <div style="display:inline-block;background:rgba(0,229,255,0.15);color:#00e5ff;font-family:monospace;font-size:12px;font-weight:bold;padding:4px 12px;border-radius:9999px;border:1px solid #00e5ff66;margin-bottom:10px;">OFFICIAL CONFIRMATION // JUAS 2027</div>',
+      '      <h1 style="color:#ffffff;font-size:26px;font-weight:800;margin:0 0 6px 0;letter-spacing:0.5px;">ADVENTURE FEST 3.0</h1>',
+      '      <p style="color:#ff9e00;font-size:14px;font-style:italic;margin:0;">"Their Home, Our Responsibility"</p>',
+      '    </div>',
+      '    <div style="padding:26px 24px;">',
+      '      <p style="font-size:18px;font-weight:600;color:#ffffff;margin:0 0 14px 0;">Hello ' + fullName + ',</p>',
+      '      <p style="color:#cbd5e1;line-height:1.6;font-size:14px;margin:0 0 18px 0;">',
+      '        Congratulations! Your registration for <strong>Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been officially received and recorded.',
+      '      </p>',
+      '      <table style="width:100%;border-collapse:collapse;background-color:#0b0f19;border:1px solid #1e293b;border-radius:8px;margin:16px 0;">',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Registration ID</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#00e5ff;font-family:monospace;font-weight:bold;text-align:right;font-size:14px;">' + escapeHtml_(regId) + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Participant Name</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + fullName + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Segment</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#ff9e00;font-weight:600;text-align:right;font-size:13px;">' + segmentName + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Running Category</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#ff9e00;font-weight:600;text-align:right;font-size:13px;">' + runningCategory + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">T-Shirt Size</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + tShirtSize + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Participant Type</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + participantType + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Registration Fee</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#00e5ff;font-family:monospace;font-weight:bold;text-align:right;font-size:14px;">৳ ' + fee + ' BDT</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Payment Method</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + paymentMethod + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Transaction ID</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-family:monospace;font-weight:600;text-align:right;font-size:13px;">' + escapeHtml_(trxId) + '</td></tr>',
+      '        <tr><td style="padding:10px 14px;color:#94a3b8;font-size:13px;">Payment Status</td><td style="padding:10px 14px;color:#10b981;font-weight:bold;text-align:right;font-size:13px;">' + statusLabel + '</td></tr>',
+      '      </table>',
+      '      <div style="background:rgba(255,158,0,0.08);border-left:4px solid #ff9e00;padding:14px 18px;border-radius:4px;margin:20px 0;font-size:13px;line-height:1.6;color:#cbd5e1;">',
+      '        <strong style="color:#ff9e00;display:block;margin-bottom:4px;">🏁 Race Starting Point & Schedule:</strong>',
+      '        <strong>Race Starting Point:</strong> Central Shaheed Minar, Jahangirnagar University<br>',
+      '        <strong>Festival Dates:</strong> 28–30 January, 2027 (Marathon Day: 30 January, Saturday)<br>',
+      '        <strong>Reporting Time:</strong> 05:30 AM (Runners must report at least 30 minutes prior)<br>',
+      '        <strong>Kit Distribution & Expo:</strong> Zahir Raihan Auditorium, JU',
+      '      </div>',
+      '      <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin:0;">',
+      '        Please keep this confirmation email and your Registration ID (<strong>' + escapeHtml_(regId) + '</strong>) for bib & kit collection.',
+      '      </p>',
+      '    </div>',
+      '    <div style="background-color:#080c14;padding:18px 24px;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #1e293b;">',
+      '      <p style="margin:0 0 6px 0;"><strong>Jahangirnagar University Adventure Society (JUAS)</strong></p>',
+      '      <p style="margin:0 0 6px 0;">Official Contact: <a href="mailto:connect.juas@gmail.com" style="color:#00e5ff;text-decoration:none;">connect.juas@gmail.com</a></p>',
+      '      <p style="margin:0;">President: Imdadul Haque Parves (+880 1705-714078) | General Secretary: Indronil Das (+880 1315-605260)</p>',
+      '    </div>',
+      '  </div>',
+      '</div>'
     ].join("");
 
     MailApp.sendEmail({
@@ -366,7 +402,7 @@ function sendConfirmationEmailFallback(payload) {
       name: "JUAS Adventure Fest 3.0"
     });
 
-    cache.put(dedupeKey, "1", 21600); // 6 hours dedupe window
+    cache.put(dedupeKey, "1", 21600); // 6 hours deduplication window
     return { sent: true };
   } catch (mailErr) {
     return { sent: false, error: mailErr.message };

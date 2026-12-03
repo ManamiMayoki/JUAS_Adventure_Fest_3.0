@@ -100,12 +100,17 @@ const buildWebhookPayload = (registration, syncStatus = 'SYNCED', options = {}) 
   const runningCategory = registration.runningCategory ||
     (segment === 'Half Marathon (21.1K)' ? '21.1K' : '10k Run');
 
+  const sendEmail = options.sendEmail !== undefined ? Boolean(options.sendEmail) : true;
+  const skipEmail = !sendEmail;
+
   return {
     row,
     payload: {
       action: options.action || 'append_and_sync',
       secret: config.googleSheetWebhookSecret || '',
-      sendEmailFallback: Boolean(options.sendEmailFallback),
+      sendEmail,
+      skipEmail,
+      allowResend: Boolean(options.allowResend),
       timestamp: row[0],
       segment,
       selectedSegment: segment,
@@ -123,6 +128,7 @@ const buildWebhookPayload = (registration, syncStatus = 'SYNCED', options = {}) 
       runningCategory,
       tShirtSize: registration.tShirtSize || 'L',
       previousExperience: registration.previousExperience || '',
+      fee: registration.amountBDT || 0,
       payableFee: registration.amountBDT || 0,
       amountBDT: registration.amountBDT || 0,
       amount: registration.amountBDT || 0,
@@ -192,17 +198,18 @@ const syncRegistration = async (registration, syncStatus = 'SYNCED', options = {
 };
 
 /**
- * Trigger Apps Script email delivery only (used if failover sheet row already saved and SMTP failed)
+ * Trigger Apps Script email-only dispatch (used on payment confirmation or manual resend)
  */
-const triggerEmailFallbackOnly = async (registration) => {
+const triggerEmailFallbackOnly = async (registration, options = {}) => {
   const webhookUrl = config.googleSheetWebhookUrl;
   if (!webhookUrl) {
     return { success: false, error: 'GOOGLE_SHEETS_WEBHOOK_URL not configured' };
   }
 
-  const { payload } = buildWebhookPayload(registration, 'PENDING_MONGO_SYNC', {
+  const { payload } = buildWebhookPayload(registration, 'SYNCED', {
     action: 'send_email_only',
-    sendEmailFallback: true,
+    sendEmail: true,
+    allowResend: Boolean(options.allowResend),
   });
 
   try {
