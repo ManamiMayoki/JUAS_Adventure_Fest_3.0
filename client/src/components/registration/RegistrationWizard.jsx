@@ -40,7 +40,7 @@ export const RegistrationWizard = () => {
 
   // Official Payment Numbers
   const PAYMENT_INFO = {
-    bkash: '01705714078',
+    bkash: '01315605260',
     nagad: '01348062433',
     bank: {
       bankName: 'Dutch-Bangla Bank PLC (DBBL)',

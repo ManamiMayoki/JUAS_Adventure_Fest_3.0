@@ -17,7 +17,7 @@ test('Environment and Event configuration test', async (t) => {
   assert.ok(config.port);
   assert.strictEqual(config.eventTitle, 'ADVENTURE FEST 3.0');
   assert.strictEqual(config.eventTagline, 'Their Home, Our Responsibility');
-  assert.strictEqual(config.bkashNumber, '01705714078');
+  assert.strictEqual(config.bkashNumber, '01315605260');
   assert.strictEqual(config.nagadNumber, '01348062433');
   assert.strictEqual(config.googleSheetId, '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE');
   assert.strictEqual(typeof config.mongoMaxPoolSize, 'number');

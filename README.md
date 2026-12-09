@@ -39,7 +39,7 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 
 ## 💳 Official Payment Numbers
 
-- **bKash (Send Money):** `01705714078`
+- **bKash (Send Money):** `01315605260`
 - **Nagad (Send Money):** `01348062433`
 - **Bank:** Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Savar Branch
 

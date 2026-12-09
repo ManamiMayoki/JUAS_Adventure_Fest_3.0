@@ -41,7 +41,7 @@ module.exports = {
   gsPhone: '+880 1315-605260',
 
   // Official Payment Numbers
-  bkashNumber: process.env.BKASH_NUMBER || '01705714078',
+  bkashNumber: process.env.BKASH_NUMBER || '01315605260',
   nagadNumber: process.env.NAGAD_NUMBER || '01348062433',
   bankDetails: process.env.BANK_DETAILS || 'Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Branch: Savar Branch',
 
