@@ -124,7 +124,7 @@ const registrationSchema = new mongoose.Schema(
     pricingTier: {
       type: String,
       enum: ['early_bird', 'regular'],
-      default: 'early_bird',
+      default: 'regular',
     },
     amountBDT: {
       type: Number,

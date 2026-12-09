@@ -1,7 +1,6 @@
 import React from 'react';
 import { ArrowRight, Compass, Flame, Shield, MapPin, Calendar } from 'lucide-react';
 import { WildernessCanvas } from '../3d/WildernessCanvas';
-import { EarlyBirdCountdown } from './EarlyBirdCountdown';
 import { useAudio } from '../../context/AudioContext';
 
 export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
@@ -59,11 +58,8 @@ export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
           </p>
         </div>
 
-        {/* Early Bird Countdown Timer Card */}
-        <EarlyBirdCountdown />
-
         {/* CTA Actions */}
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
           <a
             href="#register-segments"
             onMouseEnter={playHover}

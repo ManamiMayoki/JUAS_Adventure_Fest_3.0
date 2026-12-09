@@ -88,11 +88,11 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                 </h3>
               </div>
               <p className="text-xs text-slate-400 mt-0.5 font-mono">
-                Auto-calculated in BDT (৳) during registration based on student status & early bird window.
+                Auto-calculated in BDT (৳) during registration based on student status.
               </p>
             </div>
-            <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#FF9E00]/15 text-[#FF9E00] border border-[#FF9E00]/40">
-              EARLY BIRD = 1ST WEEK ONLY
+            <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#00E5FF]/15 text-[#00E5FF] border border-[#00E5FF]/40">
+              REGULAR REGISTRATION OPEN
             </span>
           </div>
 
@@ -102,8 +102,7 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                 <tr className="border-b border-[#2A3655] text-[#00E5FF] text-[11px] uppercase tracking-wider">
                   <th className="py-2.5 px-3">Running Category</th>
                   <th className="py-2.5 px-3">Participant Type</th>
-                  <th className="py-2.5 px-3 text-[#FF9E00]">Early Bird Fee (1st Week)</th>
-                  <th className="py-2.5 px-3 text-slate-400">Regular Fee (After 1st Week)</th>
+                  <th className="py-2.5 px-3 text-[#FF9E00]">Regular Fee</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1e293b]">
@@ -113,8 +112,7 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                     Half Marathon (21.1K)
                   </td>
                   <td className="py-3 px-3">Campus (JU Student)</td>
-                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,099</td>
-                  <td className="py-3 px-3 text-slate-400">৳ 1,199</td>
+                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,199</td>
                 </tr>
                 <tr className="hover:bg-[#182035]/50 transition-colors">
                   <td className="py-3 px-3 font-bold text-white flex items-center gap-1.5">
@@ -122,8 +120,7 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                     Half Marathon (21.1K)
                   </td>
                   <td className="py-3 px-3">General / Non-JU</td>
-                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,099</td>
-                  <td className="py-3 px-3 text-slate-400">৳ 1,299</td>
+                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,299</td>
                 </tr>
                 <tr className="hover:bg-[#182035]/50 transition-colors">
                   <td className="py-3 px-3 font-bold text-white flex items-center gap-1.5">
@@ -131,8 +128,7 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                     10k Run
                   </td>
                   <td className="py-3 px-3">Campus (JU Student)</td>
-                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 899</td>
-                  <td className="py-3 px-3 text-slate-400">৳ 999</td>
+                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 999</td>
                 </tr>
                 <tr className="hover:bg-[#182035]/50 transition-colors">
                   <td className="py-3 px-3 font-bold text-white flex items-center gap-1.5">
@@ -140,8 +136,7 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
                     10k Run
                   </td>
                   <td className="py-3 px-3">General / Non-JU</td>
-                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 999</td>
-                  <td className="py-3 px-3 text-slate-400">৳ 1,199</td>
+                  <td className="py-3 px-3 font-bold text-[#FF9E00]">৳ 1,199</td>
                 </tr>
               </tbody>
             </table>

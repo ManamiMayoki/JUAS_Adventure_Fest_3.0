@@ -22,8 +22,8 @@ const generateRegistrationCode = (prefix = 'JUAS-3.0#') => {
  *   Regular:    Campus ৳999   | General ৳1,199
  */
 const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmount) => {
-  const isEarlyBird = new Date() <= new Date(config.earlyBirdEndDate);
-  const tier = isEarlyBird ? 'early_bird' : 'regular';
+  const isEarlyBird = false; // Early Bird window closed; Regular pricing active
+  const tier = 'regular';
   const isJU = isJUStudent === 'Yes';
 
   if (customAmount && customAmount > 0) {
@@ -32,17 +32,9 @@ const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmoun
 
   let amount = 999;
   if (runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)') {
-    if (isEarlyBird) {
-      amount = 1099;
-    } else {
-      amount = isJU ? 1199 : 1299;
-    }
+    amount = isJU ? 1199 : 1299; // Regular: Campus ৳1,199 | General ৳1,299
   } else {
-    if (isEarlyBird) {
-      amount = isJU ? 899 : 999;
-    } else {
-      amount = isJU ? 999 : 1199;
-    }
+    amount = isJU ? 999 : 1199; // Regular: Campus ৳999 | General ৳1,199
   }
 
   return { amount, tier };

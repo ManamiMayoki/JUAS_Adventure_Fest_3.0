@@ -80,7 +80,7 @@ const formatRegistrationRow = (reg, syncStatus = 'SYNCED') => {
     reg.transactionId || '',
     reg.senderNumber || '',
     reg.registrationId || '',
-    reg.pricingTier || 'Early Bird',
+    reg.pricingTier || 'Regular',
     syncStatus,
   ];
 };
@@ -137,7 +137,7 @@ const buildWebhookPayload = (registration, syncStatus = 'SYNCED', options = {}) 
       senderNumber: registration.senderNumber || '',
       senderMobileNumber: registration.senderNumber || '',
       registrationId: regId,
-      pricingTier: registration.pricingTier === 'regular' ? 'Regular' : 'Early Bird',
+      pricingTier: registration.pricingTier === 'early_bird' ? 'Early Bird' : 'Regular',
       paymentStatus: registration.paymentStatus || 'pending_verification',
       syncStatus,
       row,

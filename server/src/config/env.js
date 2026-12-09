@@ -45,13 +45,8 @@ module.exports = {
   nagadNumber: process.env.NAGAD_NUMBER || '01348062433',
   bankDetails: process.env.BANK_DETAILS || 'Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Branch: Savar Branch',
 
-  // Early Bird Pricing Schedule (7-Day Window starting 2026-12-02 -> ends 2026-12-09 23:59:59 UTC+6)
-  earlyBirdEndDate: (() => {
-    const officialEnd = '2026-12-09T23:59:59+06:00';
-    const envVal = process.env.EARLY_BIRD_END_DATE;
-    const envTime = envVal ? new Date(envVal).getTime() : NaN;
-    return !isNaN(envTime) && envTime > new Date(officialEnd).getTime() ? envVal : officialEnd;
-  })(),
+  // Early Bird Pricing Schedule (Ended 2026-12-09 23:59:59 UTC+6 — Regular tier active)
+  earlyBirdEndDate: '2026-12-09T23:59:59+06:00',
 
   // Email & SMTP Configuration
   smtpHost,

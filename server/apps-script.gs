@@ -289,7 +289,7 @@ function doPost(e) {
         return data.registrationId || "";
       }
       if (h.includes("pricingtier") || h.includes("tier")) {
-        return data.pricingTier || "Early Bird";
+        return data.pricingTier || "Regular";
       }
       if (h.includes("syncstatus") || h.includes("sync")) {
         return data.syncStatus || "SYNCED";
