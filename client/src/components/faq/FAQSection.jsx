@@ -17,7 +17,7 @@ export const FAQSection = () => {
     },
     {
       q: 'How does payment verification and automated confirmation work?',
-      a: 'Send your registration fee directly via bKash (01859277868), Nagad (01348062433), or Bank deposit. Once you submit your Transaction ID and Sender Number, your registration is instantly stored in MongoDB and an automated confirmation email is sent to your registered email address with your digital Mission Pass.',
+      a: 'Send your registration fee directly via bKash (01705714078), Nagad (01348062433), or Bank deposit. Once you submit your Transaction ID and Sender Number, your registration is instantly stored in MongoDB and an automated confirmation email is sent to your registered email address with your digital Mission Pass.',
     },
     {
       q: 'What is included in the registration kit?',
