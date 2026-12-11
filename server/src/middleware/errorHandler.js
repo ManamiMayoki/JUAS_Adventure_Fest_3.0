@@ -37,9 +37,15 @@ const errorHandler = (err, req, res, next) => {
     });
   }
 
-  res.status(err.status || 500).json({
+  const statusCode = err.status || 500;
+  const isProd = process.env.NODE_ENV === 'production';
+
+  res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal Server Error. Please contact JUAS Support.',
+    message:
+      statusCode >= 500 && isProd
+        ? 'Internal Server Error. Please contact JUAS Support.'
+        : err.message || 'Internal Server Error. Please contact JUAS Support.',
   });
 };
 

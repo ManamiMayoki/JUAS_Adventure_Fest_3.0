@@ -6,6 +6,39 @@ const { getClient } = require('../config/redis');
 const config = require('../config/env');
 const logger = require('../utils/logger');
 
+// Escape regex special characters to prevent ReDoS on search queries
+const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Strip sensitive PII and internal fields from public registration / lookup responses.
+ * Preserves all fields rendered on MissionPassTicket.
+ */
+const sanitizePublicPass = (reg) => {
+  if (!reg) return null;
+  const obj = typeof reg.toObject === 'function' ? reg.toObject({ virtuals: false }) : reg;
+  return {
+    registrationId: obj.registrationId,
+    selectedSegment: obj.selectedSegment,
+    fullName: obj.fullName,
+    isJUStudent: obj.isJUStudent,
+    department: obj.isJUStudent === 'Yes' ? (obj.department || '') : '',
+    batch: obj.isJUStudent === 'Yes' ? (obj.batch || '') : '',
+    runningCategory: obj.runningCategory,
+    tShirtSize: obj.tShirtSize,
+    paymentMethod: obj.paymentMethod,
+    transactionId: obj.transactionId,
+    pricingTier: obj.pricingTier,
+    amountBDT: obj.amountBDT,
+    paymentStatus: obj.paymentStatus,
+    confirmationEmailSent: Boolean(obj.confirmationEmailSent),
+    avatarClass: obj.avatarClass,
+    qrCodeDataUrl: obj.qrCodeDataUrl || null,
+    failoverBackup: Boolean(obj.failoverBackup),
+    source: obj.source,
+    createdAt: obj.createdAt,
+  };
+};
+
 // Generate unique tactical registration code (e.g. JUAS-3.0#1042)
 const generateRegistrationCode = (prefix = 'JUAS-3.0#') => {
   const randomNum = Math.floor(1000 + Math.random() * 9000);
@@ -13,22 +46,13 @@ const generateRegistrationCode = (prefix = 'JUAS-3.0#') => {
 };
 
 /**
- * Calculate dynamic fee based on category, JU status, and early bird window
- * Half Marathon 21.1K:
- *   Early Bird: Campus ৳1,099 | General ৳1,099
- *   Regular:    Campus ৳1,199 | General ৳1,299
- * 10k Run:
- *   Early Bird: Campus ৳899   | General ৳999
- *   Regular:    Campus ৳999   | General ৳1,199
+ * Server-authoritative fee calculation (never trusts client-supplied amountBDT).
+ * Half Marathon 21.1K: Regular Campus ৳1,199 | General ৳1,299
+ * 10k Run:             Regular Campus ৳999   | General ৳1,199
  */
-const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmount) => {
-  const isEarlyBird = false; // Early Bird window closed; Regular pricing active
+const calculateFee = (selectedSegment, runningCategory, isJUStudent) => {
   const tier = 'regular';
   const isJU = isJUStudent === 'Yes';
-
-  if (customAmount && customAmount > 0) {
-    return { amount: customAmount, tier };
-  }
 
   let amount = 999;
   if (runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)') {
@@ -39,6 +63,9 @@ const calculateFee = (selectedSegment, runningCategory, isJUStudent, customAmoun
 
   return { amount, tier };
 };
+
+exports.calculateFee = calculateFee;
+exports.sanitizePublicPass = sanitizePublicPass;
 
 /**
  * Background post-registration pipeline for MongoDB-saved registrations:
@@ -98,7 +125,6 @@ exports.createRegistration = async (req, res, next) => {
     awareOfFitness,
     allowMediaUse,
     avatarClass,
-    amountBDT,
   } = req.body;
 
   // 1. Mandatory Agreement Verification
@@ -122,7 +148,7 @@ exports.createRegistration = async (req, res, next) => {
   const cleanEmail = email.toLowerCase().trim();
   const segment = selectedSegment || (runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : '10k Run');
   const category = runningCategory || (segment === 'Half Marathon (21.1K)' ? '21.1K' : segment === '10k Run' ? '10k Run' : 'N/A');
-  const { amount, tier } = calculateFee(segment, category, isJUStudent, amountBDT);
+  const { amount, tier } = calculateFee(segment, category, isJUStudent);
 
   let mongoAvailable = mongoose.connection.readyState === 1;
 
@@ -227,7 +253,7 @@ exports.createRegistration = async (req, res, next) => {
       return res.status(201).json({
         success: true,
         message: 'Registration successfully received! Your digital mission pass is ready.',
-        data: registration,
+        data: sanitizePublicPass(registration),
       });
     } catch (mongoError) {
       logger.warn(`[MongoDB Error Encountered] Primary database write failed: ${mongoError.message}. Triggering automatic failover to Google Sheets.`);
@@ -300,7 +326,7 @@ exports.createRegistration = async (req, res, next) => {
         success: true,
         failover: true,
         message: 'Registration successfully received and backed up to secure sheet! Your digital mission pass is ready.',
-        data: fallbackRecord,
+        data: sanitizePublicPass(fallbackRecord),
       });
     } else {
       logger.error(`[CRITICAL DUAL-WRITE FAILURE] Both MongoDB and Google Sheets write failed for ${cleanName} (${cleanTxId}): ${sheetSyncResult?.error}`);
@@ -344,7 +370,7 @@ exports.lookupRegistration = async (req, res, next) => {
       if (registration) {
         return res.status(200).json({
           success: true,
-          data: registration,
+          data: sanitizePublicPass(registration),
         });
       }
     }
@@ -402,7 +428,7 @@ exports.lookupRegistration = async (req, res, next) => {
 
         return res.status(200).json({
           success: true,
-          data: passRecord,
+          data: sanitizePublicPass(passRecord),
           source: 'google_sheets_backup',
         });
       }
@@ -419,7 +445,9 @@ exports.lookupRegistration = async (req, res, next) => {
 
 exports.getAllRegistrations = async (req, res, next) => {
   try {
-    const { status, search, page = 1, limit = 50 } = req.query;
+    const { status, search } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
     const filter = {};
 
     if (status && status !== 'all') {
@@ -427,7 +455,7 @@ exports.getAllRegistrations = async (req, res, next) => {
     }
 
     if (search) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [
         { registrationId: regex },
         { fullName: regex },
@@ -437,13 +465,13 @@ exports.getAllRegistrations = async (req, res, next) => {
       ];
     }
 
-    const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
+    const skip = (page - 1) * limit;
 
     const [registrations, total] = await Promise.all([
       Registration.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
-        .limit(parseInt(limit, 10)),
+        .limit(limit),
       Registration.countDocuments(filter),
     ]);
 
@@ -451,10 +479,10 @@ exports.getAllRegistrations = async (req, res, next) => {
       success: true,
       data: registrations,
       pagination: {
-        page: parseInt(page, 10),
-        limit: parseInt(limit, 10),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit, 10)),
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -465,6 +493,13 @@ exports.getAllRegistrations = async (req, res, next) => {
 exports.confirmPayment = async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid registration ID format.',
+      });
+    }
 
     const registration = await Registration.findById(id);
     if (!registration) {

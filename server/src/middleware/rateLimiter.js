@@ -37,8 +37,21 @@ const authLimiter = rateLimit({
   },
 });
 
+// Stricter limiter for pass lookup to prevent automated enumeration
+const lookupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many pass lookup requests. Please wait 15 minutes and try again.',
+  },
+});
+
 module.exports = {
   apiLimiter,
   registrationLimiter,
   authLimiter,
+  lookupLimiter,
 };

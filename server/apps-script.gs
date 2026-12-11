@@ -1,35 +1,31 @@
 /**
  * ============================================================================
- * JUAS ADVENTURE FEST 3.0 — GOOGLE APPS SCRIPT WEBHOOK + EMAIL DISPATCHER
+ * JUAS ADVENTURE FEST 3.0 — SECURE GOOGLE APPS SCRIPT WEBHOOK & EMAIL DISPATCHER
  * ============================================================================
- * Spreadsheet ID: 1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE
- * Tabs: "Half_Marathon" (21.1K) and "10k_Run" (10K / 10.5K)
- * Standard Headers (A1:R1):
- * [01] Timestamp               [02] Segment              [03] Full Name
- * [04] Gender                  [05] Age                  [06] Mobile Number
- * [07] Email Address           [08] Emergency Contact    [09] JU Student
- * [10] Department              [11] Batch                [12] Running Category
- * [13] T-Shirt Size            [14] Previous Experience  [15] Payable Fee (BDT)
- * [16] Payment Method          [17] Transaction ID (TrxID) [18] Sender Mobile Number
- * Optional Extra Columns:
- * [19] Registration ID         [20] Pricing Tier         [21] Sync Status
+ * Security Model:
+ * - No Spreadsheet ID is hardcoded in source control.
+ * - Bind this script directly inside your Google Sheet (Extensions -> Apps Script)
+ *   so SpreadsheetApp.getActiveSpreadsheet() resolves it automatically even when
+ *   your Google Sheet sharing is set to "Restricted" (Owner / Editors only).
+ * - Requires WEBHOOK_SECRET in Apps Script Script Properties for every POST call.
  *
- * HOW TO DEPLOY & AUTHORIZE EMAIL:
- * 1. Open the Google Sheet:
- *    https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit
- * 2. Go to Extensions -> Apps Script, delete existing code, and paste this script.
- * 3. Select "authorizeEmail" in the top function dropdown and click "Run" once
- *    to approve the Google `script.send_mail` OAuth scope in one click.
- * 4. Click "Deploy" -> "Manage deployments" -> Edit (or "New deployment"):
+ * SETUP STEPS:
+ * 1. Open your Google Sheet and make sure Share -> General Access is "Restricted".
+ * 2. Go to Extensions -> Apps Script, paste this script, and Save.
+ * 3. Go to Project Settings (gear icon) -> Script Properties -> Add script property:
+ *      - Key:   WEBHOOK_SECRET
+ *      - Value: <same strong secret set in Render's GOOGLE_SHEETS_WEBHOOK_SECRET>
+ *      - (Optional) Key: SPREADSHEET_ID | Value: <your sheet ID if standalone>
+ * 4. Select "authorizeEmail" in the top function dropdown and click "Run" once
+ *    to approve the Google `script.send_mail` OAuth scope.
+ * 5. Click "Deploy" -> "Manage deployments" -> Edit (or "New deployment"):
  *    - Type: "Web app"
- *    - Execute as: "Me" (your Google account)
- *    - Who has access: "Anyone"
- * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec) and set it
- *    as GOOGLE_SHEETS_WEBHOOK_URL in your Render backend environment variables.
+ *    - Execute as: "Me"
+ *    - Who has access: "Anyone" (protected strictly by WEBHOOK_SECRET)
+ * 6. Set the Web App URL as GOOGLE_SHEETS_WEBHOOK_URL on Render, and the matching
+ *    secret as GOOGLE_SHEETS_WEBHOOK_SECRET.
  * ============================================================================
  */
-
-const SPREADSHEET_ID = "1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE";
 
 const DEFAULT_HEADERS = [
   "Timestamp",
@@ -54,6 +50,40 @@ const DEFAULT_HEADERS = [
   "Pricing Tier",
   "Sync Status"
 ];
+
+function constantTimeEqual_(a, b) {
+  const strA = String(a || "");
+  const strB = String(b || "");
+  if (!strA || strA.length !== strB.length) return false;
+  let diff = 0;
+  for (let i = 0; i < strA.length; i++) {
+    diff |= strA.charCodeAt(i) ^ strB.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Prevent Google Sheets / CSV formula injection when untrusted strings begin with
+ * '=', '+', '-', '@', tab, or carriage return.
+ */
+function sanitizeFormulaCell_(val) {
+  if (val === null || val === undefined) return "";
+  const str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return "'" + str;
+  }
+  return str;
+}
+
+function getTargetSpreadsheet_() {
+  const configuredId = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+  if (configuredId && String(configuredId).trim()) {
+    return SpreadsheetApp.openById(String(configuredId).trim());
+  }
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  throw new Error("Spreadsheet unavailable: Bind script to the target Sheet or set SPREADSHEET_ID in Script Properties.");
+}
 
 /**
  * Resolve target sheet tab and official display labels once from incoming data
@@ -111,20 +141,24 @@ function authorizeEmail() {
 }
 
 /**
- * Health check endpoint for testing deployment
+ * Health check endpoint for testing deployment (does not disclose Sheet IDs or secrets).
  */
 function doGet(e) {
   let quota = null;
   try {
     quota = MailApp.getRemainingDailyQuota();
   } catch (err) {
-    quota = "unverified: " + err.message;
+    quota = "unverified";
   }
+
+  const secretConfigured = Boolean(
+    PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET")
+  );
 
   return ContentService.createTextOutput(JSON.stringify({
     status: "ok",
     service: "JUAS Adventure Fest 3.0 Google Sheets Webhook & Email Service",
-    spreadsheetId: SPREADSHEET_ID,
+    secretConfigured: secretConfigured,
     tabs: ["Half_Marathon", "10k_Run"],
     remainingDailyEmails: quota,
     timestamp: new Date().toISOString()
@@ -132,12 +166,11 @@ function doGet(e) {
 }
 
 /**
- * Main Webhook Receiver
+ * Main Webhook Receiver (Strictly authenticated via WEBHOOK_SECRET)
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
 
-  // Wait up to 30 seconds for lock to avoid simultaneous row append collisions
   const acquired = lock.tryLock(30000);
   if (!acquired) {
     return ContentService.createTextOutput(JSON.stringify({
@@ -165,23 +198,54 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 2. Optional Secret Authentication
+    // 2. Mandatory Shared Secret Authentication (fail closed)
     const configuredSecret = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET");
-    if (configuredSecret) {
-      const incomingSecret = data.secret || (e.parameter && e.parameter.secret);
-      if (incomingSecret !== configuredSecret) {
-        return ContentService.createTextOutput(JSON.stringify({
-          success: false,
-          error: "Unauthorized: Invalid webhook secret token"
-        })).setMimeType(ContentService.MimeType.JSON);
-      }
+    if (!configuredSecret) {
+      return ContentService.createTextOutput(JSON.stringify({
+        success: false,
+        error: "Server misconfigured: WEBHOOK_SECRET is not set in Script Properties."
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 3. Resolve participant's segment once from data.segment / data.event / data.selectedSegment
+    const incomingSecret = data.secret || (e.parameter && e.parameter.secret) || "";
+    if (!constantTimeEqual_(incomingSecret, configuredSecret)) {
+      return ContentService.createTextOutput(JSON.stringify({
+        success: false,
+        error: "Unauthorized: Invalid webhook secret token"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 3. Read rows action (allows backend lookup/sync while Sheet stays Restricted)
+    if (data.action === "read_rows") {
+      const ss = getTargetSpreadsheet_();
+      const requestedTabs = Array.isArray(data.tabs) && data.tabs.length > 0
+        ? data.tabs
+        : ["Half_Marathon", "10k_Run"];
+      const allRows = [];
+
+      for (let i = 0; i < requestedTabs.length; i++) {
+        const sheet = ss.getSheetByName(String(requestedTabs[i]));
+        if (sheet && sheet.getLastRow() > 1) {
+          const values = sheet.getDataRange().getDisplayValues();
+          for (let r = 1; r < values.length; r++) {
+            allRows.push(values[r]);
+          }
+        }
+      }
+
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        action: "read_rows",
+        rows: allRows,
+        timestamp: new Date().toISOString()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 4. Resolve participant's segment once from data.segment / data.event / data.selectedSegment
     const resolvedEvent = resolveEventSegment(data);
     const targetTabName = resolvedEvent.tabName;
 
-    // 3b. Fast path: email-only dispatch (e.g. payment confirmation / resend)
+    // 4b. Fast path: email-only dispatch (e.g. payment confirmation / resend)
     if (data.action === "send_email_only") {
       const emailResult = sendConfirmationEmail(data, resolvedEvent, Boolean(data.allowResend));
       return ContentService.createTextOutput(JSON.stringify({
@@ -198,19 +262,10 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 4. Open Spreadsheet
-    let ss;
-    try {
-      ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
-    } catch (ssErr) {
-      ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    }
+    // 5. Open Bound or Configured Spreadsheet
+    const ss = getTargetSpreadsheet_();
 
-    if (!ss) {
-      throw new Error("Could not access Google Spreadsheet with ID: " + SPREADSHEET_ID);
-    }
-
-    // 5. Get or Create Sheet for resolved segment tab
+    // 6. Get or Create Sheet for resolved segment tab
     let sheet = ss.getSheetByName(targetTabName);
     if (!sheet) {
       sheet = ss.insertSheet(targetTabName);
@@ -219,7 +274,7 @@ function doPost(e) {
       sheet.setFrozenRows(1);
     }
 
-    // 6. Read Row 1 Headers Dynamically (A1:R1 or wider)
+    // 7. Read Row 1 Headers Dynamically (A1:R1 or wider)
     const lastCol = Math.max(sheet.getLastColumn(), 18);
     const headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
 
@@ -227,93 +282,93 @@ function doPost(e) {
       return (str || "").toString().toLowerCase().replace(/[^a-z0-9]/g, "");
     };
 
-    // 7. Value mapping helper
+    // 8. Value mapping helper (with formula injection sanitization)
     const getValueForHeader = function (headerText) {
       const h = norm(headerText);
 
-      if (h.includes("timestamp") || h.includes("time") && !h.includes("limit")) {
-        return data.timestamp || getDhakaTimestampFormatted();
+      if (h.includes("timestamp") || (h.includes("time") && !h.includes("limit"))) {
+        return sanitizeFormulaCell_(data.timestamp || getDhakaTimestampFormatted());
       }
       if (h === "segment" || h.includes("selectedsegment")) {
-        return resolvedEvent.segmentLabel;
+        return sanitizeFormulaCell_(resolvedEvent.segmentLabel);
       }
       if (h.includes("fullname") || h === "name" || h.includes("participant")) {
-        return data.fullName || data.name || "";
+        return sanitizeFormulaCell_(data.fullName || data.name || "");
       }
       if (h === "gender") {
-        return data.gender || "";
+        return sanitizeFormulaCell_(data.gender || "");
       }
       if (h === "age") {
-        return data.age || "";
+        return Number(data.age) || "";
       }
       if (h.includes("mobilenumber") || h === "phone" || h === "mobile" || h.includes("contactnumber")) {
         return "'" + (data.mobileNumber || data.phone || "");
       }
       if (h.includes("email")) {
-        return data.email || data.emailAddress || "";
+        return sanitizeFormulaCell_(data.email || data.emailAddress || "");
       }
       if (h.includes("emergency")) {
         return "'" + (data.emergencyContact || "");
       }
       if (h.includes("justudent") || h === "ju") {
-        return data.isJUStudent || "No";
+        return sanitizeFormulaCell_(data.isJUStudent || "No");
       }
       if (h.includes("department") || h === "dept") {
-        return data.department || "N/A";
+        return sanitizeFormulaCell_(data.department || "N/A");
       }
       if (h.includes("batch")) {
-        return data.batch || "N/A";
+        return sanitizeFormulaCell_(data.batch || "N/A");
       }
       if (h.includes("runningcategory") || h === "category") {
-        return resolvedEvent.runningCategory;
+        return sanitizeFormulaCell_(resolvedEvent.runningCategory);
       }
       if (h.includes("tshirtsize") || h.includes("tshirt") || h.includes("size")) {
-        return data.tShirtSize || "L";
+        return sanitizeFormulaCell_(data.tShirtSize || "L");
       }
       if (h.includes("previousexperience") || h.includes("experience")) {
-        return data.previousExperience || "";
+        return sanitizeFormulaCell_(data.previousExperience || "");
       }
       if (h.includes("payablefee") || h.includes("fee") || h.includes("amount") || h.includes("bdt")) {
         return Number(data.fee || data.amountBDT || data.payableFee || data.amount) || 0;
       }
       if (h.includes("paymentmethod") || h === "method") {
-        return data.paymentMethod || "bKash";
+        return sanitizeFormulaCell_(data.paymentMethod || "bKash");
       }
       if (h.includes("transactionid") || h.includes("trxid") || h.includes("txid")) {
-        return (data.transactionId || "").toString().toUpperCase();
+        return sanitizeFormulaCell_((data.transactionId || "").toString().toUpperCase());
       }
       if (h.includes("sendermobile") || h.includes("sendernumber") || h.includes("sender")) {
         return "'" + (data.senderNumber || data.senderMobileNumber || "");
       }
       if (h.includes("registrationid") || h.includes("regid")) {
-        return data.registrationId || "";
+        return sanitizeFormulaCell_(data.registrationId || "");
       }
       if (h.includes("pricingtier") || h.includes("tier")) {
-        return data.pricingTier || "Regular";
+        return sanitizeFormulaCell_(data.pricingTier || "Regular");
       }
       if (h.includes("syncstatus") || h.includes("sync")) {
-        return data.syncStatus || "SYNCED";
+        return sanitizeFormulaCell_(data.syncStatus || "SYNCED");
       }
 
       if (data[headerText] !== undefined) {
-        return data[headerText];
+        return sanitizeFormulaCell_(data[headerText]);
       }
 
       return "";
     };
 
-    // 8. Construct row values based strictly on row 1 headers
+    // 9. Construct row values based strictly on row 1 headers
     const newRow = headerRow.map(function (colHeader) {
       return getValueForHeader(colHeader);
     });
 
     const hasValues = newRow.some(function (v) { return v !== ""; });
-    const rowToAppend = hasValues ? newRow : (data.row || []);
+    const rowToAppend = hasValues ? newRow : (Array.isArray(data.row) ? data.row.map(sanitizeFormulaCell_) : []);
 
     sheet.appendRow(rowToAppend);
     const lastRowIndex = sheet.getLastRow();
 
-    // 9. Automatically send confirmation email matched dynamically to resolvedEvent
+    // 10. Automatically send confirmation email matched dynamically to resolvedEvent
     let emailResult = { sent: false };
     if (data.sendEmail !== false && data.skipEmail !== true) {
       emailResult = sendConfirmationEmail(data, resolvedEvent, false);
@@ -335,8 +390,7 @@ function doPost(e) {
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
       success: false,
-      error: err.message,
-      stack: err.stack
+      error: err.message
     })).setMimeType(ContentService.MimeType.JSON);
 
   } finally {

@@ -54,6 +54,12 @@ const getDhakaTimestamp = (date = new Date()) => {
  * 20. Pricing Tier
  * 21. Sync Status
  */
+const sanitizeSheetCell = (val) => {
+  if (val === null || val === undefined) return '';
+  const str = String(val);
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+};
+
 const formatRegistrationRow = (reg, syncStatus = 'SYNCED') => {
   const timestamp = getDhakaTimestamp(reg.createdAt || new Date());
   const segment = reg.selectedSegment ||
@@ -62,24 +68,24 @@ const formatRegistrationRow = (reg, syncStatus = 'SYNCED') => {
 
   return [
     timestamp,
-    segment,
-    reg.fullName || '',
-    reg.gender || '',
+    sanitizeSheetCell(segment),
+    sanitizeSheetCell(reg.fullName || ''),
+    sanitizeSheetCell(reg.gender || ''),
     reg.age || '',
     reg.mobileNumber || '',
-    reg.email || '',
+    sanitizeSheetCell(reg.email || ''),
     reg.emergencyContact || '',
     reg.isJUStudent || 'No',
-    reg.isJUStudent === 'Yes' ? (reg.department || '') : 'N/A',
-    reg.isJUStudent === 'Yes' ? (reg.batch || '') : 'N/A',
-    reg.runningCategory || '',
+    reg.isJUStudent === 'Yes' ? sanitizeSheetCell(reg.department || '') : 'N/A',
+    reg.isJUStudent === 'Yes' ? sanitizeSheetCell(reg.batch || '') : 'N/A',
+    sanitizeSheetCell(reg.runningCategory || ''),
     reg.tShirtSize || '',
-    reg.previousExperience || '',
+    sanitizeSheetCell(reg.previousExperience || ''),
     reg.amountBDT || 0,
-    reg.paymentMethod || '',
-    reg.transactionId || '',
+    sanitizeSheetCell(reg.paymentMethod || ''),
+    sanitizeSheetCell(reg.transactionId || ''),
     reg.senderNumber || '',
-    reg.registrationId || '',
+    sanitizeSheetCell(reg.registrationId || ''),
     reg.pricingTier || 'Regular',
     syncStatus,
   ];
@@ -156,8 +162,8 @@ const syncRegistration = async (registration, syncStatus = 'SYNCED', options = {
 
   if (!webhookUrl) {
     logger.info(
-      `[Google Sheets Webhook Notice] Row prepared for ${regId} (${registration.fullName}). ` +
-      `Configure GOOGLE_SHEETS_WEBHOOK_URL in .env to dispatch live row to spreadsheet: ${config.googleSheetUrl}`
+      `[Google Sheets Webhook Notice] Row prepared for ${regId}. ` +
+      `Configure GOOGLE_SHEETS_WEBHOOK_URL in environment variables to dispatch live rows.`
     );
     return { success: false, pendingWebhook: true, error: 'GOOGLE_SHEETS_WEBHOOK_URL not configured', row };
   }
@@ -236,9 +242,36 @@ const triggerEmailFallbackOnly = async (registration, options = {}) => {
 };
 
 /**
- * Read all rows from public CSV export of Google Sheet (for reconciliation / backfill)
+ * Read rows securely via authenticated Apps Script Webhook (works with Restricted Sheet),
+ * falling back to CSV export only when explicitly configured and permitted.
  */
-const readAllRows = async (tabName = 'Half_Marathon') => {
+const readAllRows = async () => {
+  const webhookUrl = config.googleSheetWebhookUrl;
+  const webhookSecret = config.googleSheetWebhookSecret;
+
+  if (webhookUrl && webhookSecret) {
+    try {
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'read_rows',
+          secret: webhookSecret,
+          tabs: ['Half_Marathon', '10k_Run'],
+        }),
+        redirect: 'follow',
+        signal: AbortSignal.timeout(12000),
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.success && Array.isArray(result.rows)) {
+        return result.rows;
+      }
+    } catch (webhookErr) {
+      logger.warn(`[Google Sheets Authenticated Read Notice] ${webhookErr.message}`);
+    }
+  }
+
   const spreadsheetId = config.googleSheetId;
   if (!spreadsheetId) return [];
 
@@ -271,7 +304,8 @@ const readAllRows = async (tabName = 'Half_Marathon') => {
     for (const tab of tabsToFetch) {
       const csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${tab}`;
       const res = await fetch(csvUrl, { signal: AbortSignal.timeout(8000) });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && !contentType.includes('text/html')) {
         const text = await res.text();
         const rows = parseCsv(text);
         if (rows.length > 1) {
@@ -282,7 +316,7 @@ const readAllRows = async (tabName = 'Half_Marathon') => {
 
     return allRows;
   } catch (err) {
-    logger.warn(`[Google Sheets CSV Read Notice] Could not read public CSV export: ${err.message}`);
+    logger.warn(`[Google Sheets CSV Read Notice] Could not read CSV export: ${err.message}`);
     return [];
   }
 };

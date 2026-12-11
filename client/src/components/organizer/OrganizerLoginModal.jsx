@@ -30,17 +30,6 @@ export const OrganizerLoginModal = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleQuickFill = (type) => {
-    playClick();
-    if (type === 'admin') {
-      setEmail('admin@juas.org');
-      setPassword('AdventureFest2026!');
-    } else {
-      setEmail('organizer@juas.org');
-      setPassword('WildQuest2026!');
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in select-none">
       <div className="relative w-full max-w-md bg-[#0B0F19] border border-[#FF9E00]/50 rounded-3xl shadow-[0_0_50px_rgba(255,158,0,0.25)] overflow-hidden">
@@ -117,29 +106,6 @@ export const OrganizerLoginModal = ({ isOpen, onClose }) => {
               {loading ? 'Verifying Security Clearance...' : 'Authenticate & Unlock'}
             </button>
           </form>
-
-          {/* Quick Fill Credentials Demo Badges */}
-          <div className="mt-6 pt-4 border-t border-[#2A3655]/60 text-center">
-            <span className="text-[10px] font-mono text-slate-400 block mb-2">
-              DEMO / EVALUATION CLEARANCE PRESETS
-            </span>
-            <div className="flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('admin')}
-                className="px-3 py-1 rounded-lg bg-[#182035] border border-[#2A3655] hover:border-[#FF9E00] text-[11px] font-mono text-slate-300"
-              >
-                Super Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickFill('organizer')}
-                className="px-3 py-1 rounded-lg bg-[#182035] border border-[#2A3655] hover:border-[#00E5FF] text-[11px] font-mono text-slate-300"
-              >
-                Logistics Organizer
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

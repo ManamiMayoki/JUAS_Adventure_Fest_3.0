@@ -48,25 +48,25 @@ app.use(cookieParser());
 app.use(mongoSanitize());
 app.use(hpp());
 
-// CORS Configuration
-const allowedOrigins = [
+// CORS Configuration (Strict exact-origin allowlist in production)
+const allowedOrigins = new Set([
   config.clientUrl,
   'https://juas-adventure-fest-3-0.vercel.app',
   'https://juas-adventure-fest-api.onrender.com',
-  'http://localhost:3000',
-  'http://localhost:5173',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:5173',
-];
+  ...config.allowedOrigins,
+  ...(config.nodeEnv !== 'production'
+    ? [
+        'http://localhost:3000',
+        'http://localhost:5173',
+        'http://127.0.0.1:3000',
+        'http://127.0.0.1:5173',
+      ]
+    : []),
+].filter(Boolean));
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      origin.endsWith('.vercel.app') ||
-      config.nodeEnv !== 'production'
-    ) {
+    if (!origin || allowedOrigins.has(origin) || config.nodeEnv !== 'production') {
       callback(null, true);
     } else {
       callback(new Error('Blocked by CORS policy'));
@@ -74,7 +74,7 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Admin-Key'],
 };
 
 app.use(cors(corsOptions));

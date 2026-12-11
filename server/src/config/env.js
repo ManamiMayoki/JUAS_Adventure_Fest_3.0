@@ -45,6 +45,15 @@ module.exports = {
   nagadNumber: process.env.NAGAD_NUMBER || '01348062433',
   bankDetails: process.env.BANK_DETAILS || 'Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Branch: Savar Branch',
 
+  // Auth & Admin Security Configuration (Must be supplied via environment variables)
+  jwtSecret: cleanEnvString(process.env.JWT_SECRET, ''),
+  jwtExpiresIn: cleanEnvString(process.env.JWT_EXPIRES_IN, '7d'),
+  adminApiKey: cleanEnvString(process.env.ADMIN_API_KEY, ''),
+  allowedOrigins: cleanEnvString(process.env.ALLOWED_ORIGINS, '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
+
   // Early Bird Pricing Schedule (Ended 2026-12-09 23:59:59 UTC+6 — Regular tier active)
   earlyBirdEndDate: '2026-12-09T23:59:59+06:00',
 
@@ -59,9 +68,9 @@ module.exports = {
     cleanEnvString(process.env.AUTO_SEND_ON_SUBMIT, 'true').toLowerCase()
   ),
 
-  // Google Sheet Webhook Sync Integration & Failover
-  googleSheetUrl: process.env.GOOGLE_SHEETS_URL || process.env.GOOGLE_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE/edit?usp=sharing',
-  googleSheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || '1Lwr-Y1GpwE84E98wPmAcuLZvte-RB2Vgcq1xz-w0VJE',
+  // Google Sheet Webhook Sync Integration & Failover (Configured via env vars only)
+  googleSheetUrl: cleanEnvString(process.env.GOOGLE_SHEETS_URL || process.env.GOOGLE_SHEET_URL, ''),
+  googleSheetId: cleanEnvString(process.env.GOOGLE_SHEETS_SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID, ''),
   googleSheetWebhookUrl: cleanEnvString(process.env.GOOGLE_SHEETS_WEBHOOK_URL || process.env.GOOGLE_SHEET_WEBHOOK_URL, ''),
   googleSheetWebhookSecret: cleanEnvString(process.env.GOOGLE_SHEETS_WEBHOOK_SECRET || process.env.GOOGLE_SHEET_WEBHOOK_SECRET, ''),
 };

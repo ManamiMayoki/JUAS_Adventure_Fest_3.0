@@ -38,6 +38,13 @@ const sendTokenResponse = (user, statusCode, res) => {
 
 exports.login = async (req, res, next) => {
   try {
+    if (!config.jwtSecret) {
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication service is not configured.',
+      });
+    }
+
     const { email, password } = req.body;
 
     if (!email || !password) {

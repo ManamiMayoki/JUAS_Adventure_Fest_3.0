@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const registrationController = require('../controllers/registrationController');
-const { registrationLimiter } = require('../middleware/rateLimiter');
+const { registrationLimiter, lookupLimiter } = require('../middleware/rateLimiter');
+const { requireAdminAccess } = require('../middleware/authMiddleware');
 const { validate, registrationSchema } = require('../middleware/validationMiddleware');
 
 // Public Open Registration
@@ -12,16 +13,12 @@ router.post(
   registrationController.createRegistration
 );
 
-// Participant lookup by Registration ID, Email, or Transaction ID
-router.get('/lookup', registrationController.lookupRegistration);
+// Rate-limited participant pass lookup (returns sanitized pass fields only)
+router.get('/lookup', lookupLimiter, registrationController.lookupRegistration);
 
-// Public list of registrations
-router.get('/', registrationController.getAllRegistrations);
-
-// Open payment confirmation trigger (sends confirmation email)
-router.patch('/:id/confirm-payment', registrationController.confirmPayment);
-
-// Admin / Internal Google Sheets Dual-Sync & Backfill
-router.post('/sync-sheets', registrationController.syncSheets);
+// Restricted Admin / Organizer endpoints
+router.get('/', requireAdminAccess, registrationController.getAllRegistrations);
+router.patch('/:id/confirm-payment', requireAdminAccess, registrationController.confirmPayment);
+router.post('/sync-sheets', requireAdminAccess, registrationController.syncSheets);
 
 module.exports = router;
