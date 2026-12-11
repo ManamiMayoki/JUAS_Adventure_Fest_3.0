@@ -13,15 +13,15 @@ const apiLimiter = rateLimit({
   },
 });
 
-// Stricter limiter for registration & payment submission
+// Stricter limiter for registration & payment submission (max 10 attempts per 15 min per IP)
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // 20 attempts per IP
+  max: 10, // Max 10 attempts per IP per 15 minutes
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Registration rate limit exceeded. Please wait 15 minutes before submitting again.',
+    message: 'Registration rate limit exceeded (max 10 attempts per 15 minutes). Please wait and try again.',
   },
 });
 

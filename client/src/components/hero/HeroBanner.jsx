@@ -54,7 +54,7 @@ export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
         {/* Hero Subtitle */}
         <div className="mt-4 px-5 py-2.5 rounded-2xl bg-[#0B0F19]/75 backdrop-blur-md border border-[#2A3655]/60 max-w-3xl">
           <p className="text-sm sm:text-base text-slate-200 font-normal leading-relaxed">
-            A 3-day campus festival (<strong>28–30 January, 2027</strong>) celebrating Jahangirnagar University's iconic wildlife. Featuring the <strong>Half Marathon (21.1K)</strong>, <strong>10k Run</strong>, <strong>Treasure Hunt & Maze Run</strong>, and <strong>Photography Exhibition</strong> inspired by the cunning <strong className="text-[#FF9E00]">Golden Fox</strong> and soaring <strong className="text-[#00E5FF]">Siberian Migratory Birds</strong>.
+            A 2-day campus program (<strong>29–30 January, 2027</strong>) celebrating Jahangirnagar University's iconic wildlife. Featuring the <strong>Half Marathon (21.1K)</strong>, <strong>10k Run</strong>, <strong>Treasure Hunt & Maze Run</strong>, and <strong>Photography Exhibition</strong> inspired by the cunning <strong className="text-[#FF9E00]">Golden Fox</strong> and soaring <strong className="text-[#00E5FF]">Siberian Migratory Birds</strong>.
           </p>
         </div>
 
@@ -103,8 +103,8 @@ export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
             <div className="text-[11px] font-mono text-[#FF2A85] uppercase font-bold">Slots Limited</div>
           </div>
           <div className="hud-panel p-3.5 rounded-2xl text-left border-l-4 border-l-[#10B981] bg-[#0B0F19]/80 backdrop-blur-md">
-            <div className="text-2xl font-black font-display text-white">3 DAYS</div>
-            <div className="text-[11px] font-mono text-[#10B981] uppercase font-bold">28–30 Jan 2027</div>
+            <div className="text-2xl font-black font-display text-white">2 DAYS</div>
+            <div className="text-[11px] font-mono text-[#10B981] uppercase font-bold">29–30 Jan 2027</div>
           </div>
         </div>
       </div>

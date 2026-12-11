@@ -25,6 +25,8 @@ const sanitizePublicPass = (reg) => {
     batch: obj.isJUStudent === 'Yes' ? (obj.batch || '') : '',
     runningCategory: obj.runningCategory,
     tShirtSize: obj.tShirtSize,
+    partnerClub: obj.partnerClub || '',
+    couponCode: obj.couponCode || '',
     paymentMethod: obj.paymentMethod,
     transactionId: obj.transactionId,
     pricingTier: obj.pricingTier,
@@ -45,26 +47,47 @@ const generateRegistrationCode = (prefix = 'JUAS-3.0#') => {
   return `${prefix}${randomNum}`;
 };
 
+const OFFICIAL_COUPON_CODE = 'DISjuas';
+
+const normalizeCouponCode = (rawCoupon) => {
+  const trimmed = typeof rawCoupon === 'string' ? rawCoupon.trim() : '';
+  if (!trimmed) {
+    return { valid: true, applied: false, code: '' };
+  }
+  if (trimmed.toLowerCase() === OFFICIAL_COUPON_CODE.toLowerCase()) {
+    return { valid: true, applied: true, code: OFFICIAL_COUPON_CODE };
+  }
+  return { valid: false, applied: false, code: trimmed };
+};
+
 /**
- * Server-authoritative fee calculation (never trusts client-supplied amountBDT).
- * Half Marathon 21.1K: Regular Campus ৳1,199 | General ৳1,299
- * 10k Run:             Regular Campus ৳999   | General ৳1,199
+ * Server-authoritative fee calculation (never trusts client-supplied amountBDT/fee).
+ * Valid Partner Club coupon (`DISjuas`, case-insensitive) unlocks JU Student pricing.
+ * Half Marathon 21.1K: JU Student / DISjuas ৳1,199 | General ৳1,299
+ * 10k Run:             JU Student / DISjuas ৳999   | General ৳1,199
  */
-const calculateFee = (selectedSegment, runningCategory, isJUStudent) => {
+const calculateFee = (selectedSegment, runningCategory, isJUStudent, couponCode = '') => {
   const tier = 'regular';
-  const isJU = isJUStudent === 'Yes';
+  const couponCheck = normalizeCouponCode(couponCode);
+  const eligibleForStudentRate = isJUStudent === 'Yes' || couponCheck.applied;
 
   let amount = 999;
   if (runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)') {
-    amount = isJU ? 1199 : 1299; // Regular: Campus ৳1,199 | General ৳1,299
+    amount = eligibleForStudentRate ? 1199 : 1299;
   } else {
-    amount = isJU ? 999 : 1199; // Regular: Campus ৳999 | General ৳1,199
+    amount = eligibleForStudentRate ? 999 : 1199;
   }
 
-  return { amount, tier };
+  return {
+    amount,
+    tier,
+    couponApplied: couponCheck.applied,
+    couponCode: couponCheck.code,
+  };
 };
 
 exports.calculateFee = calculateFee;
+exports.normalizeCouponCode = normalizeCouponCode;
 exports.sanitizePublicPass = sanitizePublicPass;
 
 /**
@@ -118,6 +141,9 @@ exports.createRegistration = async (req, res, next) => {
     runningCategory,
     tShirtSize,
     previousExperience,
+    partnerClub,
+    reference,
+    couponCode,
     paymentMethod,
     transactionId,
     senderNumber,
@@ -143,12 +169,29 @@ exports.createRegistration = async (req, res, next) => {
     });
   }
 
+  // 3. Strict Coupon Validation (reject invalid non-empty codes with 400)
+  const couponCheck = normalizeCouponCode(couponCode);
+  if (!couponCheck.valid) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid coupon code. Only valid Partner Club coupon codes are accepted.',
+    });
+  }
+
   const cleanTxId = (transactionId || '').toUpperCase().trim();
+  if (!cleanTxId) {
+    return res.status(400).json({
+      success: false,
+      message: 'A valid non-empty Transaction ID is required.',
+    });
+  }
+
   const cleanName = fullName.trim();
   const cleanEmail = email.toLowerCase().trim();
+  const cleanPartnerClub = String(partnerClub || reference || '').trim();
   const segment = selectedSegment || (runningCategory === '21.1K' ? 'Half Marathon (21.1K)' : '10k Run');
   const category = runningCategory || (segment === 'Half Marathon (21.1K)' ? '21.1K' : segment === '10k Run' ? '10k Run' : 'N/A');
-  const { amount, tier } = calculateFee(segment, category, isJUStudent);
+  const { amount, tier } = calculateFee(segment, category, isJUStudent, couponCheck.code);
 
   let mongoAvailable = mongoose.connection.readyState === 1;
 
@@ -223,6 +266,8 @@ exports.createRegistration = async (req, res, next) => {
         runningCategory: category,
         tShirtSize: tShirtSize || 'L',
         previousExperience: (previousExperience || '').trim(),
+        partnerClub: cleanPartnerClub,
+        couponCode: couponCheck.code,
         paymentMethod,
         transactionId: cleanTxId,
         senderNumber: senderNumber.trim(),
@@ -279,6 +324,8 @@ exports.createRegistration = async (req, res, next) => {
     runningCategory: category,
     tShirtSize: tShirtSize || 'L',
     previousExperience: (previousExperience || '').trim(),
+    partnerClub: cleanPartnerClub,
+    couponCode: couponCheck.code,
     paymentMethod,
     transactionId: cleanTxId,
     senderNumber: senderNumber.trim(),
@@ -411,6 +458,8 @@ exports.lookupRegistration = async (req, res, next) => {
           transactionId: row[16] || '',
           senderNumber: row[17] || '',
           pricingTier: (row[19] || '').toLowerCase().includes('early') ? 'early_bird' : 'regular',
+          partnerClub: row[21] || '',
+          couponCode: row[22] || '',
           paymentStatus: 'pending_verification',
           failoverBackup: true,
           source: 'google_sheets_backup',
@@ -618,6 +667,8 @@ exports.syncSheets = async (req, res, next) => {
                 runningCategory: category,
                 tShirtSize: row[12] || 'L',
                 previousExperience: (row[13] || '').trim(),
+                partnerClub: (row[21] || '').trim(),
+                couponCode: normalizeCouponCode(row[22] || '').applied ? 'DISjuas' : '',
                 amountBDT: amount,
                 paymentMethod: row[15] || 'bKash',
                 transactionId: trxId,

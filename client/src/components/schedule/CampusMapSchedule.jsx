@@ -15,52 +15,28 @@ export const CampusMapSchedule = () => {
       tag: 'CEREMONY',
     },
     {
-      time: '11:00 AM – 06:00 PM',
-      title: '3-Day Photography Exhibition & Travel Story Competition',
+      time: '10:30 AM – 06:00 PM',
+      title: '2-Day Photography Exhibition & Travel Story Competition',
       location: 'Zahir Raihan Auditorium Hall & Corridor',
       desc: 'Exhibition of Siberian migratory birds and travel chronicles by leading outdoor photographers and youth adventurers.',
       tag: 'EXHIBITION',
     },
     {
-      time: '12:00 PM',
-      title: 'JUAS Annual Magazine Unveiling',
+      time: '11:30 AM – 01:00 PM',
+      title: 'Open Discussion, Magazine Unveiling & Adventure Seminar',
       location: 'Zahir Raihan Auditorium Hall',
-      desc: 'Official release of the annual adventure gazette covering high-altitude Himalayan summits and environmental conservation lore.',
-      tag: 'PUBLICATION',
-    },
-    {
-      time: '02:30 PM – 05:30 PM',
-      title: 'Treasure Hunt (Preliminary Round)',
-      location: 'Campus Perimeter, Heritage Ruins & Botanical Trails',
-      desc: 'Participating squads solve encrypted riddles and seek campus checkpoints to qualify for the Day 2 Maze Run finals.',
-      tag: 'TACTICAL',
-    },
-    {
-      time: '03:00 PM – 06:00 PM',
-      title: 'Outdoor Life-Skills Workshop & Adventure Gear Display',
-      location: 'Zahir Raihan Auditorium Outdoor Premises',
-      desc: 'Hands-on training in knots, emergency bivy setup, navigation compass reading, and modern mountaineering gear demonstration.',
-      tag: 'WORKSHOP',
-    },
-  ];
-
-  const timelineDay2 = [
-    {
-      time: '10:00 AM – 01:00 PM',
-      title: 'Open Discussion & Adventure Seminar',
-      location: 'Zahir Raihan Auditorium',
-      desc: 'Keynote interactive talks with legendary mountaineers and adventurers including Ikramul Hasan Shakil, Babar Ali, and Intiaz Mahmud.',
+      desc: 'Annual adventure gazette unveiling and keynote interactive talks with legendary mountaineers and adventurers including Ikramul Hasan Shakil, Babar Ali, and Intiaz Mahmud.',
       tag: 'SEMINAR',
     },
     {
-      time: '02:00 PM – 05:00 PM',
-      title: 'Maze Run (Treasure Hunt Final Round)',
-      location: 'Campus Forest Maze & Selim Al Deen Muktomoncho Arena',
-      desc: 'Final showdown for qualified treasure hunt squads navigating complex obstacles and time-locked cipher stages.',
-      tag: 'FINALS',
+      time: '02:00 PM – 05:30 PM',
+      title: 'Treasure Hunt & Maze Run Finals + Life-Skills Workshop',
+      location: 'Campus Botanical Trails, Auditorium & Muktomoncho Arena',
+      desc: 'Squads solve campus ciphers to advance into the evening Maze Run finals alongside hands-on survival knots and adventure gear demonstrations.',
+      tag: 'TACTICAL',
     },
     {
-      time: '04:00 PM – 07:00 PM',
+      time: '04:00 PM – 07:30 PM',
       title: 'Marathon Runner Expo & RFID BIB Kit Collection',
       location: 'Central Shaheed Minar Pavilion',
       desc: 'Official check-in, runner kit distribution, dry-fit t-shirt collection, and pre-race technical briefing for all 21.1K and 10k Run athletes.',
@@ -68,7 +44,7 @@ export const CampusMapSchedule = () => {
     },
   ];
 
-  const timelineDay3 = [
+  const timelineDay2 = [
     {
       time: '05:30 AM – 06:00 AM',
       title: 'Marathon Reporting & RFID Timing Chip Check-in',
@@ -101,8 +77,7 @@ export const CampusMapSchedule = () => {
 
   const getTimeline = () => {
     if (activeDay === 1) return timelineDay1;
-    if (activeDay === 2) return timelineDay2;
-    return timelineDay3;
+    return timelineDay2;
   };
 
   return (
@@ -112,7 +87,7 @@ export const CampusMapSchedule = () => {
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#182035] border border-[#00E5FF]/30 text-xs font-mono text-[#00E5FF] mb-3">
             <Compass className="w-3.5 h-3.5 text-[#FF9E00]" />
-            <span>3-DAY FESTIVAL ITINERARY // 28–30 JANUARY 2027</span>
+            <span>2-DAY PROGRAM ITINERARY // 29–30 JANUARY 2027</span>
           </div>
           <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
             CAMPUS <span className="text-neon-sunset">SCHEDULE & VENUES</span>
@@ -158,12 +133,11 @@ export const CampusMapSchedule = () => {
           </div>
         </div>
 
-        {/* 3-Day Switcher Tabs */}
+        {/* 2-Day Switcher Tabs */}
         <div className="flex justify-center gap-3 mb-10 flex-wrap">
           {[
-            { day: 1, label: 'DAY 1: 28 JAN 2027', sub: 'Inauguration, Expo & Treasure Hunt' },
-            { day: 2, label: 'DAY 2: 29 JAN 2027', sub: 'Maze Finals, Seminar & Gear Expo' },
-            { day: 3, label: 'DAY 3: 30 JAN 2027', sub: '21.1K & 10k Run' },
+            { day: 1, label: 'DAY 1: 29 JAN 2027', sub: 'Inauguration, Expo, Seminar & BIB Kit' },
+            { day: 2, label: 'DAY 2: 30 JAN 2027', sub: '21.1K & 10k Run' },
           ].map((d) => (
             <button
               key={d.day}

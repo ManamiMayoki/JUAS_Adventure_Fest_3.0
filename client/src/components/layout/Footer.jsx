@@ -49,7 +49,7 @@ export const Footer = () => {
               </li>
               <li>
                 <a href="#schedule" className="hover:text-[#00E5FF] transition-colors">
-                  3-Day Schedule & Venues (28–30 Jan 2027)
+                  2-Day Schedule & Venues (29–30 Jan 2027)
                 </a>
               </li>
               <li>

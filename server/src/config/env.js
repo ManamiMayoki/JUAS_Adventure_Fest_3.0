@@ -35,7 +35,7 @@ module.exports = {
   // Official Event Info & Contacts
   eventTitle: 'ADVENTURE FEST 3.0',
   eventTagline: 'Their Home, Our Responsibility',
-  eventDates: '28–30 January, 2027',
+  eventDates: '29–30 January, 2027 (2-Day Program)',
   contactEmail: 'connect.juas@gmail.com',
   presidentPhone: '+880 1705-714078',
   gsPhone: '+880 1315-605260',

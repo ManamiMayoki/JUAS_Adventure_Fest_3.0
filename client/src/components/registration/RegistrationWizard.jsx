@@ -28,6 +28,8 @@ export const RegistrationWizard = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedNumber, setCopiedNumber] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState({ type: '', text: '' });
 
   const { playClick, playLevelUp, playBirdChirp } = useAudio();
   const {
@@ -67,6 +69,8 @@ export const RegistrationWizard = () => {
     runningCategory: '10k Run', // '21.1K' or '10k Run'
     tShirtSize: 'L',
     previousExperience: '',
+    partnerClub: '',
+    couponCode: '',
     // 4. Payment Details
     paymentMethod: 'বিকাশ',
     transactionId: '',
@@ -79,21 +83,48 @@ export const RegistrationWizard = () => {
 
   // Calculate dynamic pricing
   const isEarlyBird = checkIsEarlyBird();
+  const isCouponApplied =
+    appliedCoupon === 'DISjuas' ||
+    formData.couponCode.trim().toLowerCase() === 'disjuas';
+
+  const handleApplyCoupon = () => {
+    playClick();
+    const trimmed = formData.couponCode.trim();
+    if (!trimmed) {
+      setAppliedCoupon('');
+      setCouponFeedback({ type: '', text: '' });
+      return;
+    }
+    if (trimmed.toLowerCase() === 'disjuas') {
+      setAppliedCoupon('DISjuas');
+      setFormData((prev) => ({ ...prev, couponCode: 'DISjuas' }));
+      setCouponFeedback({
+        type: 'success',
+        text: 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)',
+      });
+    } else {
+      setAppliedCoupon('');
+      setCouponFeedback({
+        type: 'error',
+        text: 'Invalid coupon code. Enter a valid Partner Club coupon or clear it.',
+      });
+    }
+  };
 
   const calculateFee = () => {
     const isJU = formData.isJUStudent === 'Yes';
+    const eligibleForStudentRate = isJU || isCouponApplied;
     if (formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
-        return 1099; // Early Bird: Campus ৳1,099 | General ৳1,099
+        return 1099;
       } else {
-        return isJU ? 1199 : 1299; // Regular: Campus ৳1,199 | General ৳1,299
+        return eligibleForStudentRate ? 1199 : 1299;
       }
     } else {
-      // 10k Run
       if (isEarlyBird) {
-        return isJU ? 899 : 999; // Early Bird: Campus ৳899 | General ৳999
+        return eligibleForStudentRate ? 899 : 999;
       } else {
-        return isJU ? 999 : 1199; // Regular: Campus ৳999 | General ৳1,199
+        return eligibleForStudentRate ? 999 : 1199;
       }
     }
   };
@@ -120,6 +151,11 @@ export const RegistrationWizard = () => {
     } else if (step === 2) {
       if (formData.isJUStudent === 'Yes' && (!formData.department || !formData.batch)) {
         setErrorMsg('Department and Batch are mandatory for Jahangirnagar University students.');
+        return;
+      }
+      const rawCoupon = formData.couponCode.trim();
+      if (rawCoupon && rawCoupon.toLowerCase() !== 'disjuas') {
+        setErrorMsg('Invalid coupon code. Please enter a valid Partner Club coupon or clear it.');
         return;
       }
       setStep(3);
@@ -161,6 +197,8 @@ export const RegistrationWizard = () => {
         runningCategory: formData.runningCategory,
         tShirtSize: formData.tShirtSize,
         previousExperience: formData.previousExperience,
+        partnerClub: formData.partnerClub.trim(),
+        couponCode: isCouponApplied ? 'DISjuas' : '',
         paymentMethod: formData.paymentMethod,
         transactionId: formData.transactionId,
         senderNumber: formData.senderNumber,
@@ -515,14 +553,76 @@ export const RegistrationWizard = () => {
                 </div>
               </div>
 
+              {/* Partner Club Reference & Coupon */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#2A3655]/60">
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Partner Club / Reference (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={formData.partnerClub}
+                    onChange={(e) => setFormData({ ...formData, partnerClub: e.target.value })}
+                    placeholder="Partner Club name / reference"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono text-slate-300 mb-1">
+                    Coupon Code (Optional)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={formData.couponCode}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setFormData({ ...formData, couponCode: nextVal });
+                        if (!nextVal.trim() || nextVal.trim().toLowerCase() !== 'disjuas') {
+                          setAppliedCoupon('');
+                          setCouponFeedback({ type: '', text: '' });
+                        }
+                      }}
+                      placeholder="Enter coupon code"
+                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm font-mono focus:border-[#00E5FF] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      className="px-4 py-2.5 rounded-xl bg-[#00E5FF] hover:bg-white text-[#0B0F19] font-display font-black text-xs uppercase cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {(isCouponApplied || couponFeedback.text) && (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-mono flex items-center gap-2 ${
+                    isCouponApplied || couponFeedback.type === 'success'
+                      ? 'bg-[#10B981]/10 border-[#10B981]/40 text-[#10B981]'
+                      : 'bg-red-950/60 border-red-500/40 text-red-200'
+                  }`}
+                >
+                  <span>
+                    {isCouponApplied
+                      ? 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)'
+                      : couponFeedback.text}
+                  </span>
+                </div>
+              )}
+
               {/* Dynamic Fee Box */}
               <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between font-mono">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-[#FF9E00] block">
-                    {isEarlyBird ? '⚡ EARLY BIRD RATE APPLIED' : 'REGULAR RATE'}
+                    {isCouponApplied ? 'DISjuas COUPON APPLIED — JU STUDENT RATE' : isEarlyBird ? '⚡ EARLY BIRD RATE APPLIED' : 'REGULAR RATE'}
                   </span>
                   <span className="text-xs text-slate-300">
-                    Category: <strong>{formData.runningCategory}</strong> ({formData.isJUStudent === 'Yes' ? 'JU Student' : 'General'})
+                    Category: <strong>{formData.runningCategory}</strong> ({formData.isJUStudent === 'Yes' ? 'JU Student' : isCouponApplied ? 'Partner Club Rate' : 'General'})
                   </span>
                 </div>
                 <div className="text-right">

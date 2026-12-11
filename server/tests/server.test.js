@@ -5,10 +5,15 @@ const test = require('node:test');
 const assert = require('node:assert');
 const app = require('../src/server');
 const config = require('../src/config/env');
-const { calculateFee, sanitizePublicPass } = require('../src/controllers/registrationController');
+const { calculateFee, normalizeCouponCode, sanitizePublicPass } = require('../src/controllers/registrationController');
 const { requireAdminAccess } = require('../src/middleware/authMiddleware');
 const { buildConfirmationHtml } = require('../src/utils/emailService');
-const { formatRegistrationRow, isSheetsConfigured, getDhakaTimestamp } = require('../src/services/googleSheetService');
+const {
+  formatRegistrationRow,
+  buildWebhookPayload,
+  isSheetsConfigured,
+  getDhakaTimestamp,
+} = require('../src/services/googleSheetService');
 
 test('Health Check and Express App Initialization', async (t) => {
   assert.ok(app);
@@ -50,7 +55,7 @@ test('Confirmation Email HTML template builder generates complete content', asyn
   assert.ok(html.includes('Their Home, Our Responsibility'));
 });
 
-test('Google Sheet Service formats row with 21 columns including audit and sync status', async (t) => {
+test('Google Sheet Service formats row with 23 columns including Partner Club and Coupon Code', async (t) => {
   const sampleReg = {
     registrationId: 'JUAS-3.0#8821',
     selectedSegment: 'Half Marathon (21.1K)',
@@ -66,25 +71,29 @@ test('Google Sheet Service formats row with 21 columns including audit and sync 
     runningCategory: '21.1K',
     tShirtSize: 'M',
     previousExperience: '10K runner',
-    amountBDT: 1099,
+    amountBDT: 1199,
     paymentMethod: 'bKash',
     transactionId: 'TRX998877',
     senderNumber: '01712345678',
-    pricingTier: 'Early Bird',
+    pricingTier: 'Regular',
+    partnerClub: 'DU Nature Club',
+    couponCode: 'DISjuas',
     createdAt: new Date().toISOString(),
   };
 
   const row = formatRegistrationRow(sampleReg, 'SYNCED');
-  assert.strictEqual(row.length, 21);
+  assert.strictEqual(row.length, 23);
   assert.strictEqual(row[1], 'Half Marathon (21.1K)');
   assert.strictEqual(row[2], 'Sadia Rahman');
   assert.strictEqual(row[8], 'Yes');
   assert.strictEqual(row[12], 'M');
-  assert.strictEqual(row[14], 1099);
+  assert.strictEqual(row[14], 1199);
   assert.strictEqual(row[16], 'TRX998877');
   assert.strictEqual(row[18], 'JUAS-3.0#8821'); // Registration ID
-  assert.strictEqual(row[19], 'Early Bird');    // Pricing Tier
+  assert.strictEqual(row[19], 'Regular');       // Pricing Tier
   assert.strictEqual(row[20], 'SYNCED');        // Sync Status
+  assert.strictEqual(row[21], 'DU Nature Club');// Partner Club / Reference
+  assert.strictEqual(row[22], 'DISjuas');       // Coupon Code
   assert.ok(row[0].includes('UTC+6'));          // Dhaka UTC+6 timestamp
 });
 
@@ -129,18 +138,101 @@ test('Email service accurately reports unconfigured SMTP rather than simulating 
   }
 });
 
-test('Security: calculateFee enforces server-side Regular rates and ignores custom amount overrides', async (t) => {
-  const halfGeneral = calculateFee('Half Marathon (21.1K)', '21.1K', 'No', 1);
-  assert.deepStrictEqual(halfGeneral, { amount: 1299, tier: 'regular' });
+test('Security: calculateFee enforces server-side Regular rates, DISjuas coupon unlock, and ignores tampered amounts', async (t) => {
+  const halfGeneral = calculateFee('Half Marathon (21.1K)', '21.1K', 'No', '');
+  assert.deepStrictEqual(halfGeneral, { amount: 1299, tier: 'regular', couponApplied: false, couponCode: '' });
 
-  const halfCampus = calculateFee('Half Marathon (21.1K)', '21.1K', 'Yes', 1);
-  assert.deepStrictEqual(halfCampus, { amount: 1199, tier: 'regular' });
+  const halfCampus = calculateFee('Half Marathon (21.1K)', '21.1K', 'Yes', '');
+  assert.deepStrictEqual(halfCampus, { amount: 1199, tier: 'regular', couponApplied: false, couponCode: '' });
 
-  const tenKGeneral = calculateFee('10k Run', '10k Run', 'No', 5);
-  assert.deepStrictEqual(tenKGeneral, { amount: 1199, tier: 'regular' });
+  const tenKGeneral = calculateFee('10k Run', '10k Run', 'No', '');
+  assert.deepStrictEqual(tenKGeneral, { amount: 1199, tier: 'regular', couponApplied: false, couponCode: '' });
 
-  const tenKCampus = calculateFee('10k Run', '10k Run', 'Yes', 0);
-  assert.deepStrictEqual(tenKCampus, { amount: 999, tier: 'regular' });
+  const tenKCampus = calculateFee('10k Run', '10k Run', 'Yes', '');
+  assert.deepStrictEqual(tenKCampus, { amount: 999, tier: 'regular', couponApplied: false, couponCode: '' });
+
+  // Partner club coupon DISjuas unlocks JU Student rates for Non-JU / External participants (case-insensitive trimmed)
+  const halfCouponUpper = calculateFee('Half Marathon (21.1K)', '21.1K', 'No', ' DISJUAS ');
+  assert.deepStrictEqual(halfCouponUpper, { amount: 1199, tier: 'regular', couponApplied: true, couponCode: 'DISjuas' });
+
+  const tenKCouponMixed = calculateFee('10k Run', '10k Run', 'No', 'disjuas');
+  assert.deepStrictEqual(tenKCouponMixed, { amount: 999, tier: 'regular', couponApplied: true, couponCode: 'DISjuas' });
+
+  // Unrecognized string passed into calculateFee does NOT unlock discount
+  const fakeCoupon = calculateFee('10k Run', '10k Run', 'No', 'FREE100');
+  assert.deepStrictEqual(fakeCoupon, { amount: 1199, tier: 'regular', couponApplied: false, couponCode: 'FREE100' });
+});
+
+test('Security: normalizeCouponCode strictly validates DISjuas and rejects invalid codes', async (t) => {
+  assert.deepStrictEqual(normalizeCouponCode(''), { valid: true, applied: false, code: '' });
+  assert.deepStrictEqual(normalizeCouponCode(' DISJUAS '), { valid: true, applied: true, code: 'DISjuas' });
+  assert.strictEqual(normalizeCouponCode('HACK100').valid, false);
+});
+
+test('Security: POST /api/registrations rejects invalid coupon codes and malformed fields with 400', async (t) => {
+  const server = app.listen(0);
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const res = await fetch(`${baseUrl}/api/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        selectedSegment: '10k Run',
+        fullName: 'Test Runner',
+        gender: 'Male',
+        age: 22,
+        mobileNumber: '01712345678',
+        email: 'runner@example.com',
+        emergencyContact: '01812345678',
+        isJUStudent: 'No',
+        runningCategory: '10k Run',
+        tShirtSize: 'L',
+        partnerClub: 'Test Club',
+        couponCode: 'INVALIDCODE',
+        paymentMethod: 'bKash',
+        transactionId: 'TRX12345',
+        senderNumber: '01712345678',
+        agreedToRules: true,
+        awareOfFitness: true,
+        allowMediaUse: true,
+      }),
+    });
+
+    assert.strictEqual(res.status, 400);
+    const json = await res.json();
+    assert.strictEqual(json.success, false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('Security: buildWebhookPayload sends webhookSecret, partnerClub, and couponCode', async (t) => {
+  const origSecret = config.googleSheetWebhookSecret;
+  config.googleSheetWebhookSecret = 'test_webhook_secret_token';
+
+  try {
+    const { payload } = buildWebhookPayload({
+      registrationId: 'JUAS-3.0#7777',
+      selectedSegment: 'Half Marathon (21.1K)',
+      fullName: 'Amina Rahman',
+      runningCategory: '21.1K',
+      tShirtSize: 'M',
+      partnerClub: 'DU Adventure Club',
+      couponCode: 'DISjuas',
+      amountBDT: 1199,
+      paymentMethod: 'bKash',
+      transactionId: 'BK12345',
+    });
+
+    assert.strictEqual(payload.webhookSecret, 'test_webhook_secret_token');
+    assert.strictEqual(payload.partnerClub, 'DU Adventure Club');
+    assert.strictEqual(payload.couponCode, 'DISjuas');
+    assert.strictEqual(payload.fee, 1199);
+  } finally {
+    config.googleSheetWebhookSecret = origSecret;
+  }
 });
 
 test('Security: sanitizePublicPass removes sensitive PII while keeping pass fields', async (t) => {

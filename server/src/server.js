@@ -48,20 +48,16 @@ app.use(cookieParser());
 app.use(mongoSanitize());
 app.use(hpp());
 
-// CORS Configuration (Strict exact-origin allowlist in production)
+// CORS Configuration (Strict production Vercel domain & localhost dev origins)
 const allowedOrigins = new Set([
   config.clientUrl,
   'https://juas-adventure-fest-3-0.vercel.app',
   'https://juas-adventure-fest-api.onrender.com',
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5173',
   ...config.allowedOrigins,
-  ...(config.nodeEnv !== 'production'
-    ? [
-        'http://localhost:3000',
-        'http://localhost:5173',
-        'http://127.0.0.1:3000',
-        'http://127.0.0.1:5173',
-      ]
-    : []),
 ].filter(Boolean));
 
 const corsOptions = {

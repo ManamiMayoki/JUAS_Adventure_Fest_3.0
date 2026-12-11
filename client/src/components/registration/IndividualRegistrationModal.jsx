@@ -9,6 +9,8 @@ import {
   Flame,
   Footprints,
   Info,
+  Tag,
+  CheckCircle2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../../services/api';
@@ -145,6 +147,8 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedNumber, setCopiedNumber] = useState('');
   const [successData, setSuccessData] = useState(null);
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState({ type: '', text: '' });
   const lastHealthPingRef = useRef(0);
 
   const isEarlyBird = useMemo(() => checkIsEarlyBird(), [isOpen]);
@@ -162,6 +166,8 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     runningCategory: '10.5k',
     tShirtSize: 'L',
     previousExperience: '',
+    partnerClub: '',
+    couponCode: '',
     paymentMethod: 'bKash',
     transactionId: '',
     senderNumber: '',
@@ -184,6 +190,9 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     }
     setErrorMsg('');
     setSuccessData(null);
+    setAppliedCoupon('');
+    setCouponFeedback({ type: '', text: '' });
+    setFormData((prev) => ({ ...prev, partnerClub: '', couponCode: '' }));
 
     const now = Date.now();
     if (now - lastHealthPingRef.current > 45000) {
@@ -196,20 +205,61 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
     setFormData((prev) => ({ ...prev, [field]: value }));
   }, []);
 
+  const isCouponApplied = useMemo(() => {
+    return (
+      appliedCoupon === 'DISjuas' ||
+      formData.couponCode.trim().toLowerCase() === 'disjuas'
+    );
+  }, [appliedCoupon, formData.couponCode]);
+
+  const handleApplyCoupon = () => {
+    playClick();
+    const trimmed = formData.couponCode.trim();
+    if (!trimmed) {
+      setAppliedCoupon('');
+      setCouponFeedback({ type: '', text: '' });
+      return;
+    }
+
+    if (trimmed.toLowerCase() === 'disjuas') {
+      setAppliedCoupon('DISjuas');
+      updateField('couponCode', 'DISjuas');
+      setCouponFeedback({
+        type: 'success',
+        text: 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)',
+      });
+    } else {
+      setAppliedCoupon('');
+      setCouponFeedback({
+        type: 'error',
+        text: 'Invalid coupon code. Enter a valid Partner Club coupon or clear this field.',
+      });
+    }
+  };
+
+  const handleClearCoupon = () => {
+    playClick();
+    setAppliedCoupon('');
+    updateField('couponCode', '');
+    setCouponFeedback({ type: '', text: '' });
+  };
+
   const payableFee = useMemo(() => {
     const isJU = formData.isJUStudent === 'Yes';
+    const eligibleForStudentRate = isJU || isCouponApplied;
+
     if (selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
         return 1099;
       }
-      return isJU ? 1199 : 1299;
+      return eligibleForStudentRate ? 1199 : 1299;
     }
 
     if (isEarlyBird) {
-      return isJU ? 899 : 999;
+      return eligibleForStudentRate ? 899 : 999;
     }
-    return isJU ? 999 : 1199;
-  }, [selectedSegment, formData.runningCategory, formData.isJUStudent, isEarlyBird]);
+    return eligibleForStudentRate ? 999 : 1199;
+  }, [selectedSegment, formData.runningCategory, formData.isJUStudent, isCouponApplied, isEarlyBird]);
 
   if (!isOpen) return null;
 
@@ -253,9 +303,16 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
       return;
     }
 
+    const rawCoupon = formData.couponCode.trim();
+    if (rawCoupon && rawCoupon.toLowerCase() !== 'disjuas') {
+      setErrorMsg('Invalid coupon code. Please enter a valid Partner Club coupon or clear the coupon field.');
+      return;
+    }
+
     setLoading(true);
 
     try {
+      const normalizedCoupon = isCouponApplied ? 'DISjuas' : '';
       const payload = {
         selectedSegment,
         fullName: formData.fullName.trim(),
@@ -270,13 +327,14 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
         runningCategory: selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K' ? '21.1K' : '10k Run',
         tShirtSize: formData.tShirtSize,
         previousExperience: formData.previousExperience.trim(),
+        partnerClub: formData.partnerClub.trim(),
+        couponCode: normalizedCoupon,
         paymentMethod: formData.paymentMethod,
         transactionId: formData.transactionId.trim().toUpperCase(),
         senderNumber: formData.senderNumber.trim(),
         agreedToRules: formData.agreedToRules,
         awareOfFitness: formData.awareOfFitness,
         allowMediaUse: formData.allowMediaUse,
-        amountBDT: payableFee,
       };
 
       const res = await api.post('/registrations', payload);
@@ -618,12 +676,105 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     />
                   </div>
                 </div>
+
+                {/* Partner Club / Reference & Coupon Code */}
+                <div className="pt-3 border-t border-[#2A3655]/60 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-mono text-slate-300 mb-1">
+                        Partner Club / Reference (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={formData.partnerClub}
+                        onChange={(e) => updateField('partnerClub', e.target.value)}
+                        placeholder="e.g. Partner Club name or reference"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm focus:border-[#00E5FF] outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-mono text-slate-300 mb-1">
+                        Coupon Code (Optional)
+                      </label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            maxLength={40}
+                            value={formData.couponCode}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              updateField('couponCode', nextVal);
+                              if (!nextVal.trim()) {
+                                setAppliedCoupon('');
+                                setCouponFeedback({ type: '', text: '' });
+                              } else if (appliedCoupon && nextVal.trim().toLowerCase() !== 'disjuas') {
+                                setAppliedCoupon('');
+                                setCouponFeedback({ type: '', text: '' });
+                              }
+                            }}
+                            placeholder="Enter coupon code"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#0B0F19] border border-[#2A3655] text-white text-sm font-mono focus:border-[#00E5FF] outline-none"
+                          />
+                          <Tag className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          className="px-4 py-2.5 rounded-xl bg-[#00E5FF] hover:bg-white text-[#0B0F19] font-display font-black text-xs uppercase tracking-wide shrink-0 transition-colors cursor-pointer"
+                        >
+                          Apply
+                        </button>
+                        {isCouponApplied && (
+                          <button
+                            type="button"
+                            onClick={handleClearCoupon}
+                            className="px-2.5 py-2.5 rounded-xl bg-[#182035] border border-[#2A3655] text-slate-300 hover:text-white text-xs font-mono shrink-0 cursor-pointer"
+                            title="Remove coupon"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(isCouponApplied || couponFeedback.text) && (
+                    <div
+                      className={`p-3 rounded-xl border text-xs font-mono flex items-center gap-2 ${
+                        isCouponApplied || couponFeedback.type === 'success'
+                          ? 'bg-[#10B981]/10 border-[#10B981]/40 text-[#10B981]'
+                          : 'bg-red-950/60 border-red-500/40 text-red-200'
+                      }`}
+                    >
+                      {isCouponApplied || couponFeedback.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                      )}
+                      <span>
+                        {isCouponApplied
+                          ? 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)'
+                          : couponFeedback.text}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Payment Instructions & Fields */}
               <div className="p-4 sm:p-5 rounded-2xl bg-[#121829] border border-[#00E5FF]/40 space-y-4">
-                <div className="flex justify-between items-center pb-2 border-b border-[#2A3655]/60 text-xs font-mono">
-                  <span className="text-slate-300">Calculated Payable Fee:</span>
+                <div className="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-[#2A3655]/60 text-xs font-mono">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-slate-300">Calculated Payable Fee:</span>
+                    {isCouponApplied && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] text-[10px] font-bold uppercase">
+                        Coupon DISjuas Active (JU Student Rate)
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xl font-bold text-[#00E5FF]">৳ {payableFee} BDT</span>
                 </div>
 

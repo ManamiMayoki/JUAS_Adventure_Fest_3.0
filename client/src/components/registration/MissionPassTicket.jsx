@@ -21,6 +21,8 @@ export const MissionPassTicket = ({ registration, onReset }) => {
     isJUStudent,
     department,
     batch,
+    partnerClub,
+    couponCode,
     email,
   } = registration;
 
@@ -71,7 +73,7 @@ export const MissionPassTicket = ({ registration, onReset }) => {
             />
             <div>
               <div className="text-[11px] print:text-[9px] font-mono text-[#00E5FF] uppercase font-bold tracking-widest">
-                OFFICIAL PARTICIPANT MISSION PASS // 28–30 JAN 2027
+                OFFICIAL PARTICIPANT MISSION PASS // 2-DAY PROGRAM (29–30 JAN 2027)
               </div>
               <h2 className="font-display font-black text-2xl sm:text-3xl print:text-xl text-white">
                 ADVENTURE FEST 3.0
@@ -134,6 +136,28 @@ export const MissionPassTicket = ({ registration, onReset }) => {
               </div>
             </div>
 
+            {/* Partner Club / Coupon Info (if applied) */}
+            {(partnerClub || couponCode) && (
+              <div className="grid grid-cols-2 gap-3 print:gap-2">
+                <div>
+                  <span className="text-[10px] print:text-[8px] font-mono text-slate-400 block uppercase">
+                    PARTNER CLUB / REF
+                  </span>
+                  <span className="font-mono text-xs print:text-[10px] text-slate-200 block">
+                    {partnerClub || 'N/A'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] print:text-[8px] font-mono text-slate-400 block uppercase">
+                    COUPON APPLIED
+                  </span>
+                  <span className="font-mono text-xs print:text-[10px] text-[#10B981] font-bold">
+                    {couponCode ? `${couponCode} (JU Student Rate)` : 'None'}
+                  </span>
+                </div>
+              </div>
+            )}
+
             {/* Payment & Security Status */}
             <div className="pt-2.5 print:pt-1.5 border-t border-[#2A3655]/60 flex flex-wrap items-center justify-between gap-2 text-xs print:text-[10px] font-mono">
               <div>
@@ -158,7 +182,7 @@ export const MissionPassTicket = ({ registration, onReset }) => {
             <div className="p-3 print:p-2 rounded-xl bg-[#121829] border border-[#2A3655] text-xs print:text-[10px] font-mono text-slate-300">
               <span className="text-[#FF9E00] font-bold block mb-0.5">🏁 Race Starting Point:</span>
               <div>Central Shaheed Minar, Jahangirnagar University</div>
-              <div className="text-[11px] print:text-[9px] text-slate-400 mt-0.5">Festival Dates: 28–30 January, 2027 • Reporting: 05:30 AM</div>
+              <div className="text-[11px] print:text-[9px] text-slate-400 mt-0.5">2-Day Program: 29–30 January, 2027 • Reporting: 05:30 AM</div>
             </div>
           </div>
 
@@ -171,7 +195,7 @@ export const MissionPassTicket = ({ registration, onReset }) => {
                   name: displayName,
                   category: displayCategory,
                   fest: 'JUAS Adventure Fest 3.0',
-                  dates: '28–30 Jan 2027',
+                  dates: '29–30 Jan 2027 (2-Day Program)',
                 })}
                 size={120}
                 level="H"

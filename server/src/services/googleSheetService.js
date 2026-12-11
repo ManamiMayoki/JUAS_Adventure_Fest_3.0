@@ -88,6 +88,8 @@ const formatRegistrationRow = (reg, syncStatus = 'SYNCED') => {
     sanitizeSheetCell(reg.registrationId || ''),
     reg.pricingTier || 'Regular',
     syncStatus,
+    sanitizeSheetCell(reg.partnerClub || ''),
+    sanitizeSheetCell(reg.couponCode || ''),
   ];
 };
 
@@ -113,7 +115,7 @@ const buildWebhookPayload = (registration, syncStatus = 'SYNCED', options = {}) 
     row,
     payload: {
       action: options.action || 'append_and_sync',
-      secret: config.googleSheetWebhookSecret || '',
+      webhookSecret: config.googleSheetWebhookSecret || '',
       sendEmail,
       skipEmail,
       allowResend: Boolean(options.allowResend),
@@ -134,6 +136,9 @@ const buildWebhookPayload = (registration, syncStatus = 'SYNCED', options = {}) 
       runningCategory,
       tShirtSize: registration.tShirtSize || 'L',
       previousExperience: registration.previousExperience || '',
+      partnerClub: registration.partnerClub || '',
+      reference: registration.partnerClub || '',
+      couponCode: registration.couponCode || '',
       fee: registration.amountBDT || 0,
       payableFee: registration.amountBDT || 0,
       amountBDT: registration.amountBDT || 0,
@@ -187,13 +192,13 @@ const syncRegistration = async (registration, syncStatus = 'SYNCED', options = {
       result = { status: response.ok ? 'ok' : 'error', raw: responseText };
     }
 
-    if (response.ok && (result.success !== false)) {
+    if (response.ok && result.success !== false && result.status !== 'error') {
       logger.info(
         `[Google Sheets Webhook Success] Registration ${regId} appended to tab '${result.tab || 'active'}' (row ${result.row || 'appended'}, emailSent=${Boolean(result.emailSent)}).`
       );
       return { success: true, method: 'webhook', emailSent: Boolean(result.emailSent), data: result, row };
     } else {
-      const errMsg = result.error || responseText || `HTTP ${response.status}`;
+      const errMsg = result.error || result.message || responseText || `HTTP ${response.status}`;
       logger.warn(`[Google Sheets Webhook Warning] Webhook reported issue for ${regId}: ${errMsg}`);
       return { success: false, error: errMsg, row };
     }
@@ -256,7 +261,7 @@ const readAllRows = async () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'read_rows',
-          secret: webhookSecret,
+          webhookSecret,
           tabs: ['Half_Marathon', '10k_Run'],
         }),
         redirect: 'follow',
@@ -323,6 +328,7 @@ const readAllRows = async () => {
 
 module.exports = {
   formatRegistrationRow,
+  buildWebhookPayload,
   getDhakaTimestamp,
   isSheetsConfigured,
   syncRegistration,

@@ -9,7 +9,7 @@ export const FAQSection = () => {
   const faqs = [
     {
       q: 'When and where will Adventure Fest 3.0 take place?',
-      a: 'Adventure Fest 3.0 will take place from 28–30 January, 2027 at Jahangirnagar University campus, Savar, Dhaka. Starting and finishing lines for the Half Marathon (21.1K) and 10k Run are at the Central Shaheed Minar.',
+      a: 'Adventure Fest 3.0 is a 2-day program taking place from 29–30 January, 2027 at Jahangirnagar University campus, Savar, Dhaka. Starting and finishing lines for the Half Marathon (21.1K) and 10k Run are at the Central Shaheed Minar.',
     },
     {
       q: 'Who is eligible to register for the Half Marathon (21.1K) and 10k Run?',

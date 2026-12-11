@@ -66,7 +66,7 @@ export const MissionBriefings = ({ onOpenRulebook }) => {
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#00E5FF] tracking-widest uppercase mb-2">
               <Compass className="w-4 h-4 text-[#FF9E00]" />
-              <span>OFFICIAL MISSION DIRECTORY // 28–30 JAN 2027</span>
+              <span>OFFICIAL MISSION DIRECTORY // 2-DAY PROGRAM (29–30 JAN 2027)</span>
             </div>
             <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
               EXPLORE <span className="text-neon-sunset">QUEST SEGMENTS</span>

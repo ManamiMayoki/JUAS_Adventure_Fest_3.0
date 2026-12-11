@@ -2,7 +2,7 @@
 
 > **"Their Home, Our Responsibility"**  
 > Organized by the **Jahangirnagar University Adventure Society (JUAS)**  
-> Event Dates: **28–30 January, 2027** | Jahangirnagar University Campus  
+> Event Dates: **29–30 January, 2027 (2-Day Program)** | Jahangirnagar University Campus  
 > Official Repository: [https://github.com/ManamiMayoki/JUAS_Adventure_Fest_3.0.git](https://github.com/ManamiMayoki/JUAS_Adventure_Fest_3.0.git)
 
 ---
@@ -17,7 +17,7 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 - **100% Open Public Registration:** Direct MongoDB persistence (`POST /api/registrations`) with instant QR Mission Pass issuance and participant pass lookup via Registration ID, Email, or Transaction ID.
 - **Automated Confirmation Email:** Branded Nodemailer HTML dispatch containing participant credentials, track category, t-shirt size, and transaction details.
 - **Early Bird Countdown:** 1st-week glassmorphic countdown widget (`VITE_EARLY_BIRD_END_DATE`) with real-time fee calculation.
-- **3-Day Festival Itinerary:** 28–30 January 2027 across Central Shaheed Minar, Zahir Raihan Auditorium, and Selim Al Deen Muktomoncho.
+- **2-Day Program Itinerary:** 29–30 January 2027 across Central Shaheed Minar, Zahir Raihan Auditorium, and Selim Al Deen Muktomoncho.
 - **Memories & Legacy Gallery:** Filterable JUAS milestone archive (Adventure Fest 2.0, Mini Marathons, Himalayan Summits, Disaster Relief) + Previous Sponsors strip.
 - **High Concurrency (1,000+ Concurrent Users):** Multi-core Node.js clustering, Mongoose connection pooling (`maxPoolSize: 50`), and Redis rate limiting with resilient in-memory fallback.
 - **Preserved 3D Diorama:** Three.js / React Three Fiber / GSAP interactive scene with Fox Mascot and spline-flying Migratory Birds.
@@ -45,11 +45,10 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 
 ---
 
-## 📅 3-Day Quest Schedule (28–30 Jan 2027)
+## 📅 2-Day Program Schedule (29–30 Jan 2027)
 
-- **Day 1 (28 Jan 2027):** Inauguration & Colorful Campus Rally (ending at Zahir Raihan Auditorium), 3-Day Photography Exhibition & Travel Story Competition, Annual Magazine Unveiling, **Treasure Hunt (Preliminary Round)**, Outdoor Life-Skills Workshop, and Adventure Gear Display.
-- **Day 2 (29 Jan 2027):** Open Discussion & Adventure Seminar (guests: Mountaineer Ikramul Hasan Shakil, Babar Ali, Intiaz Mahmud), **Maze Run (Treasure Hunt Final Round)**, and Marathon Runner Expo & BIB Kit Collection.
-- **Day 3 (30 Jan 2027):** **Half Marathon (21.1K)** & **10k Run** (Flag-off 06:00 AM at Central Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho), followed by Finisher Breakfast and Brass Medal Ceremony.
+- **Day 1 (29 Jan 2027):** Inauguration & Campus Rally, 2-Day Photography Exhibition & Travel Story Competition, Annual Magazine Unveiling, Open Discussion & Adventure Seminar, **Treasure Hunt & Maze Run Finals**, Outdoor Life-Skills Workshop, and Marathon Runner Expo & BIB Kit Collection.
+- **Day 2 (30 Jan 2027):** **Half Marathon (21.1K)** & **10k Run** (Flag-off 06:00 AM at Central Shaheed Minar → Chowrongi → Chobi Chattar → Botanical Garden → Selim Al Deen Muktomoncho), followed by Finisher Breakfast and Brass Medal Ceremony.
 
 ### Official Contacts
 - **Official Email:** `connect.juas@gmail.com`

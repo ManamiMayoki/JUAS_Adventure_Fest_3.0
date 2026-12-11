@@ -144,6 +144,8 @@ const buildConfirmationHtml = (reg) => {
             <span class="label">Participant Type</span>
             <span class="value">${reg.isJUStudent === 'Yes' ? 'JU Student (' + (reg.department || '') + ' ' + (reg.batch || '') + ')' : 'General Participant'}</span>
           </div>
+          ${reg.partnerClub ? `<div class="row"><span class="label">Partner Club / Reference</span><span class="value">${reg.partnerClub}</span></div>` : ''}
+          ${reg.couponCode ? `<div class="row"><span class="label">Coupon Code Applied</span><span class="value" style="color: #10b981;">${reg.couponCode} (JU Student Rate)</span></div>` : ''}
           <div class="row">
             <span class="label">Registration Fee</span>
             <span class="value highlight">৳ ${reg.amountBDT}</span>
@@ -163,8 +165,8 @@ const buildConfirmationHtml = (reg) => {
         </div>
 
         <div class="venue-box">
-          <strong style="color: #ff9e00; display: block; margin-bottom: 4px;">📍 Event Schedule & Venue:</strong>
-          <strong>Dates:</strong> 28–30 January, 2027<br>
+          <strong style="color: #ff9e00; display: block; margin-bottom: 4px;">📍 2-Day Program Schedule & Venue:</strong>
+          <strong>Dates:</strong> 29–30 January, 2027 (2-Day Program | Marathon Day: 30 January, Saturday)<br>
           <strong>Race Starting Point:</strong> Central Shaheed Minar, Jahangirnagar University<br>
           <strong>Kit Distribution & Expo:</strong> Zahir Raihan Auditorium, JU
         </div>

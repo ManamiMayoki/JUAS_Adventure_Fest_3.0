@@ -105,7 +105,7 @@ const seed = async () => {
 
     console.log('\n======================================================');
     console.log('  JUAS ADVENTURE FEST 3.0 — DATABASE SEED COMPLETE');
-    console.log('  Event: 28–30 January, 2027 | Jahangirnagar University');
+    console.log('  Event: 29–30 January, 2027 (2-Day Program) | Jahangirnagar University');
     console.log('  Tagline: "Their Home, Our Responsibility"');
     console.log('======================================================\n');
 

@@ -12,10 +12,11 @@
  * SETUP STEPS:
  * 1. Open your Google Sheet and make sure Share -> General Access is "Restricted".
  * 2. Go to Extensions -> Apps Script, paste this script, and Save.
- * 3. Go to Project Settings (gear icon) -> Script Properties -> Add script property:
- *      - Key:   WEBHOOK_SECRET
- *      - Value: <same strong secret set in Render's GOOGLE_SHEETS_WEBHOOK_SECRET>
- *      - (Optional) Key: SPREADSHEET_ID | Value: <your sheet ID if standalone>
+ * 3. Store WEBHOOK_SECRET safely in Script Properties (without hardcoding secrets):
+ *      - Either open Project Settings (gear icon) -> Script Properties -> Add key `WEBHOOK_SECRET`,
+ *      - OR run setWebhookSecret("YOUR_STRONG_SECRET") once from the editor.
+ *      - Use the exact same secret for GOOGLE_SHEETS_WEBHOOK_SECRET on Render.
+ *      - (Optional) Add Script Property `SPREADSHEET_ID` if running as a standalone script.
  * 4. Select "authorizeEmail" in the top function dropdown and click "Run" once
  *    to approve the Google `script.send_mail` OAuth scope.
  * 5. Click "Deploy" -> "Manage deployments" -> Edit (or "New deployment"):
@@ -48,7 +49,9 @@ const DEFAULT_HEADERS = [
   "Sender Mobile Number",
   "Registration ID",
   "Pricing Tier",
-  "Sync Status"
+  "Sync Status",
+  "Partner Club / Reference",
+  "Coupon Code"
 ];
 
 function constantTimeEqual_(a, b) {
@@ -141,6 +144,19 @@ function authorizeEmail() {
 }
 
 /**
+ * Helper to store WEBHOOK_SECRET safely in Script Properties without hardcoding secrets in code.
+ */
+function setWebhookSecret(secret) {
+  const value = String(secret || "").trim();
+  if (!value) {
+    throw new Error("Provide a non-empty secret to setWebhookSecret(secret), or configure WEBHOOK_SECRET in Project Settings -> Script Properties.");
+  }
+  PropertiesService.getScriptProperties().setProperty("WEBHOOK_SECRET", value);
+  Logger.log("WEBHOOK_SECRET saved cleanly in Script Properties.");
+  return { status: "ok", saved: true };
+}
+
+/**
  * Health check endpoint for testing deployment (does not disclose Sheet IDs or secrets).
  */
 function doGet(e) {
@@ -169,13 +185,15 @@ function doGet(e) {
  * Main Webhook Receiver (Strictly authenticated via WEBHOOK_SECRET)
  */
 function doPost(e) {
+  const configuredSecret = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET");
   const lock = LockService.getScriptLock();
 
   const acquired = lock.tryLock(30000);
   if (!acquired) {
     return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
       success: false,
-      error: "Server busy: Could not obtain spreadsheet write lock. Please retry."
+      message: "Server busy: Could not obtain spreadsheet write lock. Please retry."
     })).setMimeType(ContentService.MimeType.JSON);
   }
 
@@ -183,8 +201,9 @@ function doPost(e) {
     // 1. Parse incoming payload
     if (!e || !e.postData || !e.postData.contents) {
       return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
         success: false,
-        error: "Missing POST body contents"
+        message: "Missing POST body contents"
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -193,25 +212,18 @@ function doPost(e) {
       data = JSON.parse(e.postData.contents);
     } catch (parseErr) {
       return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
         success: false,
-        error: "Malformed JSON: " + parseErr.message
+        message: "Malformed JSON: " + parseErr.message
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // 2. Mandatory Shared Secret Authentication (fail closed)
-    const configuredSecret = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET");
-    if (!configuredSecret) {
+    // 2. Strict Shared Secret Authentication (fail closed on missing or mismatched data.webhookSecret)
+    const incomingSecret = data && typeof data.webhookSecret === "string" ? data.webhookSecret : "";
+    if (!configuredSecret || !constantTimeEqual_(incomingSecret, configuredSecret)) {
       return ContentService.createTextOutput(JSON.stringify({
-        success: false,
-        error: "Server misconfigured: WEBHOOK_SECRET is not set in Script Properties."
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    const incomingSecret = data.secret || (e.parameter && e.parameter.secret) || "";
-    if (!constantTimeEqual_(incomingSecret, configuredSecret)) {
-      return ContentService.createTextOutput(JSON.stringify({
-        success: false,
-        error: "Unauthorized: Invalid webhook secret token"
+        status: "error",
+        message: "Unauthorized"
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -274,13 +286,34 @@ function doPost(e) {
       sheet.setFrozenRows(1);
     }
 
-    // 7. Read Row 1 Headers Dynamically (A1:R1 or wider)
-    const lastCol = Math.max(sheet.getLastColumn(), 18);
-    const headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-
+    // 7. Read Row 1 Headers Dynamically & ensure Partner Club / Coupon columns exist
     const norm = function (str) {
       return (str || "").toString().toLowerCase().replace(/[^a-z0-9]/g, "");
     };
+
+    const currentLastCol = Math.max(sheet.getLastColumn(), 18);
+    let headerRow = sheet.getRange(1, 1, 1, currentLastCol).getValues()[0];
+    while (headerRow.length > 18 && String(headerRow[headerRow.length - 1] || "").trim() === "") {
+      headerRow.pop();
+    }
+
+    const hasHeader = function (matcher) {
+      return headerRow.some(function (h) { return matcher(norm(h)); });
+    };
+
+    const missingHeaders = [];
+    if (!hasHeader(function (n) { return n.includes("partnerclub") || n === "reference" || n.includes("clubreference"); })) {
+      missingHeaders.push("Partner Club / Reference");
+    }
+    if (!hasHeader(function (n) { return n.includes("couponcode") || n === "coupon"; })) {
+      missingHeaders.push("Coupon Code");
+    }
+
+    if (missingHeaders.length > 0) {
+      const startCol = headerRow.length + 1;
+      sheet.getRange(1, startCol, 1, missingHeaders.length).setValues([missingHeaders]).setFontWeight("bold");
+      headerRow = headerRow.concat(missingHeaders);
+    }
 
     // 8. Value mapping helper (with formula injection sanitization)
     const getValueForHeader = function (headerText) {
@@ -348,6 +381,12 @@ function doPost(e) {
       }
       if (h.includes("syncstatus") || h.includes("sync")) {
         return sanitizeFormulaCell_(data.syncStatus || "SYNCED");
+      }
+      if (h.includes("partnerclub") || h === "reference" || h.includes("clubreference")) {
+        return sanitizeFormulaCell_(data.partnerClub || data.reference || "");
+      }
+      if (h.includes("couponcode") || h === "coupon") {
+        return sanitizeFormulaCell_(data.couponCode || "");
       }
 
       if (data[headerText] !== undefined) {
@@ -429,10 +468,19 @@ function sendConfirmationEmail(data, resolvedEvent, allowResend) {
       : "General Participant";
     const fee = escapeHtml_(String(data.fee || data.amountBDT || data.payableFee || data.amount || 0));
     const paymentMethod = escapeHtml_(data.paymentMethod || "bKash");
+    const partnerClub = (data.partnerClub || data.reference || "").toString().trim();
+    const couponCode = (data.couponCode || "").toString().trim();
     const statusLabel = data.paymentStatus === "confirmed" ? "CONFIRMED" : "RECEIVED (VERIFICATION IN QUEUE)";
 
+    const partnerClubRow = partnerClub
+      ? '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Partner Club / Reference</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + escapeHtml_(partnerClub) + '</td></tr>'
+      : "";
+    const couponRow = couponCode
+      ? '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Coupon Code</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#10b981;font-family:monospace;font-weight:bold;text-align:right;font-size:13px;">' + escapeHtml_(couponCode) + ' (JU Student Rate Unlocked)</td></tr>'
+      : "";
+
     const emailSubject = "[CONFIRMED] " + eventInfo.segmentLabel + " Registration Pass - " + regId + " | JUAS Adventure Fest 3.0";
-    const headerBadge = "OFFICIAL " + eventInfo.segmentLabel.toUpperCase() + " PASS // JUAS 2027";
+    const headerBadge = "OFFICIAL " + eventInfo.segmentLabel.toUpperCase() + " PASS // 2-DAY PROGRAM";
 
     const htmlBody = [
       '<div style="font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;background-color:#0b0f19;color:#f1f5f9;margin:0;padding:20px;">',
@@ -440,13 +488,13 @@ function sendConfirmationEmail(data, resolvedEvent, allowResend) {
       '    <div style="background:linear-gradient(135deg,#0b0f19 0%,#17223b 100%);padding:28px 24px;text-align:center;border-bottom:2px solid #00e5ff;">',
       '      <div style="display:inline-block;background:rgba(0,229,255,0.15);color:#00e5ff;font-family:monospace;font-size:12px;font-weight:bold;padding:4px 12px;border-radius:9999px;border:1px solid #00e5ff66;margin-bottom:10px;">' + escapeHtml_(headerBadge) + '</div>',
       '      <h1 style="color:#ffffff;font-size:26px;font-weight:800;margin:0 0 6px 0;letter-spacing:0.5px;">ADVENTURE FEST 3.0</h1>',
-      '      <div style="color:#00e5ff;font-family:monospace;font-size:14px;font-weight:700;margin:0 0 4px 0;">' + segmentLabel + '</div>',
+      '      <div style="color:#00e5ff;font-family:monospace;font-size:14px;font-weight:700;margin:0 0 4px 0;">' + segmentLabel + ' • 2-Day Program</div>',
       '      <p style="color:#ff9e00;font-size:13px;font-style:italic;margin:0;">"Their Home, Our Responsibility"</p>',
       '    </div>',
       '    <div style="padding:26px 24px;">',
       '      <p style="font-size:18px;font-weight:600;color:#ffffff;margin:0 0 14px 0;">Hello ' + fullName + ',</p>',
       '      <p style="color:#cbd5e1;line-height:1.6;font-size:14px;margin:0 0 18px 0;">',
-      '        Congratulations! Your registration for <strong style="color:#00e5ff;">' + segmentLabel + '</strong> at <strong>JUAS Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been officially received and recorded.',
+      '        Congratulations! Your registration for <strong style="color:#00e5ff;">' + segmentLabel + '</strong> at the <strong>2-Day Program of JUAS Adventure Fest 3.0</strong>, organized by <strong>Jahangirnagar University Adventure Society (JUAS)</strong>, has been officially received and recorded.',
       '      </p>',
       '      <table style="width:100%;border-collapse:collapse;background-color:#0b0f19;border:1px solid #1e293b;border-radius:8px;margin:16px 0;">',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Registration ID</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#00e5ff;font-family:monospace;font-weight:bold;text-align:right;font-size:14px;">' + escapeHtml_(regId) + '</td></tr>',
@@ -455,15 +503,18 @@ function sendConfirmationEmail(data, resolvedEvent, allowResend) {
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Running Category</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#ff9e00;font-weight:600;text-align:right;font-size:13px;">' + runningCategory + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">T-Shirt Size</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + tShirtSize + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Participant Type</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + participantType + '</td></tr>',
+      partnerClubRow,
+      couponRow,
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Registration Fee</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#00e5ff;font-family:monospace;font-weight:bold;text-align:right;font-size:14px;">৳ ' + fee + ' BDT</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Payment Method</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + paymentMethod + '</td></tr>',
       '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Transaction ID</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-family:monospace;font-weight:600;text-align:right;font-size:13px;">' + escapeHtml_(trxId) + '</td></tr>',
       '        <tr><td style="padding:10px 14px;color:#94a3b8;font-size:13px;">Payment Status</td><td style="padding:10px 14px;color:#10b981;font-weight:bold;text-align:right;font-size:13px;">' + statusLabel + '</td></tr>',
       '      </table>',
       '      <div style="background:rgba(255,158,0,0.08);border-left:4px solid #ff9e00;padding:14px 18px;border-radius:4px;margin:20px 0;font-size:13px;line-height:1.6;color:#cbd5e1;">',
-      '        <strong style="color:#ff9e00;display:block;margin-bottom:4px;">🏁 ' + segmentLabel + ' — Starting Point & Schedule:</strong>',
+      '        <strong style="color:#ff9e00;display:block;margin-bottom:4px;">🏁 ' + segmentLabel + ' — 2-Day Program & Starting Point:</strong>',
+      '        <strong>Program Format:</strong> JUAS Adventure Fest 3.0 (2-Day Program)<br>',
+      '        <strong>Festival Dates:</strong> 29–30 January, 2027 (Marathon Day: 30 January, Saturday)<br>',
       '        <strong>Race Starting Point:</strong> Central Shaheed Minar, Jahangirnagar University<br>',
-      '        <strong>Festival Dates:</strong> 28–30 January, 2027 (Marathon Day: 30 January, Saturday)<br>',
       '        <strong>Reporting Time:</strong> 05:30 AM (Runners must report at least 30 minutes prior)<br>',
       '        <strong>Kit Distribution & Expo:</strong> Zahir Raihan Auditorium, JU',
       '      </div>',

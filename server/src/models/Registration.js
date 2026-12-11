@@ -83,6 +83,20 @@ const registrationSchema = new mongoose.Schema(
     previousExperience: {
       type: String,
       trim: true,
+      maxlength: 300,
+      default: '',
+    },
+    // Partner Club Reference & Discount Coupon
+    partnerClub: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
+    couponCode: {
+      type: String,
+      trim: true,
+      maxlength: 40,
       default: '',
     },
     // 4. Payment Details

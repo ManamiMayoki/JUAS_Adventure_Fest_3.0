@@ -10,7 +10,7 @@ export const Navbar = ({ onOpenRulesModal, onOpenLookupModal, onOpenRegisterModa
     { name: 'Home', href: '#home' },
     { name: 'Register Quests', href: '#register-segments' },
     { name: 'Quests (Segments)', href: '#segments' },
-    { name: '3-Day Schedule', href: '#schedule' },
+    { name: '2-Day Schedule', href: '#schedule' },
     { name: 'Memories & Gallery', href: '#gallery' },
   ];
 
