@@ -36,6 +36,19 @@ export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
           </span>
         </div>
 
+        {/* Title Sponsor Showcase */}
+        <div className="inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2 rounded-2xl bg-[#0B0F19]/85 border border-[#C70A0C]/60 backdrop-blur-md mb-4 shadow-[0_0_24px_rgba(199,10,12,0.25)]">
+          <span className="text-[10px] font-mono font-bold tracking-widest text-[#FF9E00] uppercase">
+            TITLE SPONSOR
+          </span>
+          <span className="text-slate-600 font-mono">•</span>
+          <img
+            src="/logos/sponsors/turkish-airlines.svg"
+            alt="Turkish Airlines — Title Sponsor"
+            className="h-8 sm:h-9 w-auto object-contain"
+          />
+        </div>
+
         {/* Hero Title */}
         <h1 className="font-display font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-white uppercase max-w-5xl leading-[1.05] drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]">
           ADVENTURE FEST <br />

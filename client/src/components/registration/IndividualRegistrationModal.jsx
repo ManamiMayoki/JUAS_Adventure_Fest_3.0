@@ -133,7 +133,7 @@ const SubmitControl = React.memo(({ loading, payableFee }) => {
 });
 
 const PAYMENT_INFO = {
-  bkash: '01315605260',
+  bkash: '01818668311',
   nagad: '01348062433',
   bank: 'Dutch-Bangla Bank PLC (DBBL), A/C Name: JU Adventure Society, A/C: 115.120.0045678, Savar Branch',
 };
