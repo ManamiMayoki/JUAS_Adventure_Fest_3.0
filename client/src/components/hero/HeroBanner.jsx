@@ -41,12 +41,13 @@ export const HeroBanner = ({ onOpenRegisterModal, pauseScene = false }) => {
           <span className="text-[10px] font-mono font-bold tracking-widest text-[#FF9E00] uppercase">
             TITLE SPONSOR
           </span>
-          <span className="text-slate-600 font-mono">•</span>
-          <img
-            src="/logos/sponsors/turkish-airlines.svg"
-            alt="Turkish Airlines — Title Sponsor"
-            className="h-8 sm:h-9 w-auto object-contain"
-          />
+          <div className="bg-white/95 px-3 py-1.5 rounded-xl shadow-sm flex items-center">
+            <img
+              src="/logos/sponsors/turkish-airlines.png"
+              alt="Turkish Airlines — Title Sponsor"
+              className="h-5 sm:h-6 w-auto object-contain"
+            />
+          </div>
         </div>
 
         {/* Hero Title */}
