@@ -476,7 +476,7 @@ function sendConfirmationEmail(data, resolvedEvent, allowResend) {
       ? '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Partner Club / Reference</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#f8fafc;font-weight:600;text-align:right;font-size:13px;">' + escapeHtml_(partnerClub) + '</td></tr>'
       : "";
     const couponRow = couponCode
-      ? '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Coupon Code</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#10b981;font-family:monospace;font-weight:bold;text-align:right;font-size:13px;">' + escapeHtml_(couponCode) + ' (JU Student Rate Unlocked)</td></tr>'
+      ? '        <tr><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;">Coupon Code</td><td style="padding:10px 14px;border-bottom:1px solid #1e293b;color:#10b981;font-family:monospace;font-weight:bold;text-align:right;font-size:13px;">' + escapeHtml_(couponCode) + ' (Partner Club Discount)</td></tr>'
       : "";
 
     const emailSubject = "[CONFIRMED] " + eventInfo.segmentLabel + " Registration Pass - " + regId + " | JUAS Adventure Fest 3.0";

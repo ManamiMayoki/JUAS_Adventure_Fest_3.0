@@ -152,7 +152,7 @@ export const MissionPassTicket = ({ registration, onReset }) => {
                     COUPON APPLIED
                   </span>
                   <span className="font-mono text-xs print:text-[10px] text-[#10B981] font-bold">
-                    {couponCode ? `${couponCode} (JU Student Rate)` : 'None'}
+                    {couponCode ? `${couponCode} (Partner Club Discount)` : 'None'}
                   </span>
                 </div>
               </div>

@@ -226,7 +226,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
       updateField('couponCode', 'DISjuas');
       setCouponFeedback({
         type: 'success',
-        text: 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)',
+        text: 'Partner Club Coupon Applied — Discounted Rate Unlocked (21.1K: 1199 BDT / 10k: 1099 BDT)',
       });
     } else {
       setAppliedCoupon('');
@@ -246,19 +246,19 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
   const payableFee = useMemo(() => {
     const isJU = formData.isJUStudent === 'Yes';
-    const eligibleForStudentRate = isJU || isCouponApplied;
 
     if (selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
         return 1099;
       }
-      return eligibleForStudentRate ? 1199 : 1299;
+      return isJU || isCouponApplied ? 1199 : 1299;
     }
 
     if (isEarlyBird) {
-      return eligibleForStudentRate ? 899 : 999;
+      return isJU ? 899 : 999;
     }
-    return eligibleForStudentRate ? 999 : 1199;
+    if (isJU) return 999;
+    return isCouponApplied ? 1099 : 1199;
   }, [selectedSegment, formData.runningCategory, formData.isJUStudent, isCouponApplied, isEarlyBird]);
 
   if (!isOpen) return null;
@@ -756,7 +756,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                       )}
                       <span>
                         {isCouponApplied
-                          ? 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)'
+                          ? 'Partner Club Coupon Applied — Discounted Rate Unlocked (21.1K: 1199 BDT / 10k: 1099 BDT)'
                           : couponFeedback.text}
                       </span>
                     </div>
@@ -771,7 +771,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     <span className="text-slate-300">Calculated Payable Fee:</span>
                     {isCouponApplied && (
                       <span className="px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] text-[10px] font-bold uppercase">
-                        Coupon DISjuas Active (JU Student Rate)
+                        Coupon DISjuas Active (Partner Club Discount)
                       </span>
                     )}
                   </div>

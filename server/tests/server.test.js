@@ -138,7 +138,7 @@ test('Email service accurately reports unconfigured SMTP rather than simulating 
   }
 });
 
-test('Security: calculateFee enforces server-side Regular rates, DISjuas coupon unlock, and ignores tampered amounts', async (t) => {
+test('Security: calculateFee enforces server-side Regular rates, DISjuas discount (21.1K: 1199, 10k: 1099), and ignores tampered amounts', async (t) => {
   const halfGeneral = calculateFee('Half Marathon (21.1K)', '21.1K', 'No', '');
   assert.deepStrictEqual(halfGeneral, { amount: 1299, tier: 'regular', couponApplied: false, couponCode: '' });
 
@@ -151,12 +151,16 @@ test('Security: calculateFee enforces server-side Regular rates, DISjuas coupon 
   const tenKCampus = calculateFee('10k Run', '10k Run', 'Yes', '');
   assert.deepStrictEqual(tenKCampus, { amount: 999, tier: 'regular', couponApplied: false, couponCode: '' });
 
-  // Partner club coupon DISjuas unlocks JU Student rates for Non-JU / External participants (case-insensitive trimmed)
+  // Partner club coupon DISjuas unlocks discounted rates for Non-JU / External participants (21.1K: 1199, 10k: 1099)
   const halfCouponUpper = calculateFee('Half Marathon (21.1K)', '21.1K', 'No', ' DISJUAS ');
   assert.deepStrictEqual(halfCouponUpper, { amount: 1199, tier: 'regular', couponApplied: true, couponCode: 'DISjuas' });
 
   const tenKCouponMixed = calculateFee('10k Run', '10k Run', 'No', 'disjuas');
-  assert.deepStrictEqual(tenKCouponMixed, { amount: 999, tier: 'regular', couponApplied: true, couponCode: 'DISjuas' });
+  assert.deepStrictEqual(tenKCouponMixed, { amount: 1099, tier: 'regular', couponApplied: true, couponCode: 'DISjuas' });
+
+  // JU Student rate on 10k Run stays 999 even if DISjuas is entered
+  const tenKCampusWithCoupon = calculateFee('10k Run', '10k Run', 'Yes', 'DISjuas');
+  assert.deepStrictEqual(tenKCampusWithCoupon, { amount: 999, tier: 'regular', couponApplied: true, couponCode: 'DISjuas' });
 
   // Unrecognized string passed into calculateFee does NOT unlock discount
   const fakeCoupon = calculateFee('10k Run', '10k Run', 'No', 'FREE100');

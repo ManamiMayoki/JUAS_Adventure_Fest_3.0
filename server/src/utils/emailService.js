@@ -145,7 +145,7 @@ const buildConfirmationHtml = (reg) => {
             <span class="value">${reg.isJUStudent === 'Yes' ? 'JU Student (' + (reg.department || '') + ' ' + (reg.batch || '') + ')' : 'General Participant'}</span>
           </div>
           ${reg.partnerClub ? `<div class="row"><span class="label">Partner Club / Reference</span><span class="value">${reg.partnerClub}</span></div>` : ''}
-          ${reg.couponCode ? `<div class="row"><span class="label">Coupon Code Applied</span><span class="value" style="color: #10b981;">${reg.couponCode} (JU Student Rate)</span></div>` : ''}
+          ${reg.couponCode ? `<div class="row"><span class="label">Coupon Code Applied</span><span class="value" style="color: #10b981;">${reg.couponCode} (Partner Club Discount)</span></div>` : ''}
           <div class="row">
             <span class="label">Registration Fee</span>
             <span class="value highlight">৳ ${reg.amountBDT}</span>

@@ -100,7 +100,7 @@ export const RegistrationWizard = () => {
       setFormData((prev) => ({ ...prev, couponCode: 'DISjuas' }));
       setCouponFeedback({
         type: 'success',
-        text: 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)',
+        text: 'Partner Club Coupon Applied — Discounted Rate Unlocked (21.1K: 1199 BDT / 10k: 1099 BDT)',
       });
     } else {
       setAppliedCoupon('');
@@ -113,19 +113,18 @@ export const RegistrationWizard = () => {
 
   const calculateFee = () => {
     const isJU = formData.isJUStudent === 'Yes';
-    const eligibleForStudentRate = isJU || isCouponApplied;
     if (formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
         return 1099;
       } else {
-        return eligibleForStudentRate ? 1199 : 1299;
+        return isJU || isCouponApplied ? 1199 : 1299;
       }
     } else {
       if (isEarlyBird) {
-        return eligibleForStudentRate ? 899 : 999;
-      } else {
-        return eligibleForStudentRate ? 999 : 1199;
+        return isJU ? 899 : 999;
       }
+      if (isJU) return 999;
+      return isCouponApplied ? 1099 : 1199;
     }
   };
 
@@ -609,7 +608,7 @@ export const RegistrationWizard = () => {
                 >
                   <span>
                     {isCouponApplied
-                      ? 'Partner Club Coupon Applied — JU Student Rate Unlocked (1199 BDT / 999 BDT)'
+                      ? 'Partner Club Coupon Applied — Discounted Rate Unlocked (21.1K: 1199 BDT / 10k: 1099 BDT)'
                       : couponFeedback.text}
                   </span>
                 </div>
@@ -619,7 +618,7 @@ export const RegistrationWizard = () => {
               <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#2A3655] flex items-center justify-between font-mono">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-[#FF9E00] block">
-                    {isCouponApplied ? 'DISjuas COUPON APPLIED — JU STUDENT RATE' : isEarlyBird ? '⚡ EARLY BIRD RATE APPLIED' : 'REGULAR RATE'}
+                    {isCouponApplied ? 'DISjuas COUPON APPLIED — PARTNER CLUB DISCOUNT' : isEarlyBird ? '⚡ EARLY BIRD RATE APPLIED' : 'REGULAR RATE'}
                   </span>
                   <span className="text-xs text-slate-300">
                     Category: <strong>{formData.runningCategory}</strong> ({formData.isJUStudent === 'Yes' ? 'JU Student' : isCouponApplied ? 'Partner Club Rate' : 'General'})
