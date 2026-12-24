@@ -246,19 +246,24 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
 
   const payableFee = useMemo(() => {
     const isJU = formData.isJUStudent === 'Yes';
+    const isHalfMarathon =
+      selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K';
 
-    if (selectedSegment === 'Half Marathon (21.1K)' || formData.runningCategory === '21.1K') {
+    if (isCouponApplied) {
+      return isHalfMarathon ? 1199 : 1099;
+    }
+
+    if (isHalfMarathon) {
       if (isEarlyBird) {
         return 1099;
       }
-      return isJU || isCouponApplied ? 1199 : 1299;
+      return isJU ? 1199 : 1299;
     }
 
     if (isEarlyBird) {
       return isJU ? 899 : 999;
     }
-    if (isJU) return 999;
-    return isCouponApplied ? 1099 : 1199;
+    return isJU ? 999 : 1199;
   }, [selectedSegment, formData.runningCategory, formData.isJUStudent, isCouponApplied, isEarlyBird]);
 
   if (!isOpen) return null;
@@ -335,6 +340,7 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
         agreedToRules: formData.agreedToRules,
         awareOfFitness: formData.awareOfFitness,
         allowMediaUse: formData.allowMediaUse,
+        amountBDT: payableFee,
       };
 
       const res = await api.post('/registrations', payload);

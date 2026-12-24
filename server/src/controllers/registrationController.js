@@ -62,26 +62,24 @@ const normalizeCouponCode = (rawCoupon) => {
 
 /**
  * Server-authoritative fee calculation (never trusts client-supplied amountBDT/fee).
- * Valid Partner Club coupon (`DISjuas`, case-insensitive) applies partner discount:
- * Half Marathon 21.1K: JU Student ৳1,199 | General ৳1,299 | DISjuas General ৳1,199
- * 10k Run:             JU Student ৳999   | General ৳1,199 | DISjuas General ৳1,099
+ * Valid Partner Club coupon (`DISjuas`, case-insensitive): 100 BDT partner discount from base fee
+ * Half Marathon 21.1K: Base ৳1,299 -> DISjuas ৳1,199 | JU Student (no coupon) ৳1,199
+ * 10k Run:             Base ৳1,199 -> DISjuas ৳1,099 | JU Student (no coupon) ৳999
  */
 const calculateFee = (selectedSegment, runningCategory, isJUStudent, couponCode = '') => {
   const tier = 'regular';
   const couponCheck = normalizeCouponCode(couponCode);
   const isJU = isJUStudent === 'Yes';
+  const isHalfMarathon =
+    runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)';
 
   let amount = 999;
-  if (runningCategory === '21.1K' || selectedSegment === 'Half Marathon (21.1K)') {
-    amount = isJU || couponCheck.applied ? 1199 : 1299;
+  if (couponCheck.applied) {
+    amount = isHalfMarathon ? 1199 : 1099;
+  } else if (isHalfMarathon) {
+    amount = isJU ? 1199 : 1299;
   } else {
-    if (isJU) {
-      amount = 999;
-    } else if (couponCheck.applied) {
-      amount = 1099;
-    } else {
-      amount = 1199;
-    }
+    amount = isJU ? 999 : 1199;
   }
 
   return {

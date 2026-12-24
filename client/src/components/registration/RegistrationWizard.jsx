@@ -113,18 +113,21 @@ export const RegistrationWizard = () => {
 
   const calculateFee = () => {
     const isJU = formData.isJUStudent === 'Yes';
+    if (isCouponApplied) {
+      return formData.runningCategory === '21.1K' ? 1199 : 1099;
+    }
+
     if (formData.runningCategory === '21.1K') {
       if (isEarlyBird) {
         return 1099;
       } else {
-        return isJU || isCouponApplied ? 1199 : 1299;
+        return isJU ? 1199 : 1299;
       }
     } else {
       if (isEarlyBird) {
         return isJU ? 899 : 999;
       }
-      if (isJU) return 999;
-      return isCouponApplied ? 1099 : 1199;
+      return isJU ? 999 : 1199;
     }
   };
 
@@ -205,6 +208,7 @@ export const RegistrationWizard = () => {
         awareOfFitness: formData.awareOfFitness,
         allowMediaUse: formData.allowMediaUse,
         avatarClass: selectedAvatar,
+        amountBDT: calculatedFee,
       };
 
       const res = await api.post('/registrations', payload);
