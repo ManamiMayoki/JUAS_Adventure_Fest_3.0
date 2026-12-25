@@ -24,7 +24,7 @@ test('Environment and Event configuration test (no leaked production Sheet ID)',
   assert.ok(config.port);
   assert.strictEqual(config.eventTitle, 'ADVENTURE FEST 3.0');
   assert.strictEqual(config.eventTagline, 'Their Home, Our Responsibility');
-  assert.strictEqual(config.bkashNumber, '01818668311');
+  assert.strictEqual(config.bkashNumber, '01705714078');
   assert.strictEqual(config.nagadNumber, '01348062433');
   assert.strictEqual(typeof config.googleSheetId, 'string');
   assert.strictEqual(config.googleSheetId, process.env.GOOGLE_SHEETS_SPREADSHEET_ID || '');
