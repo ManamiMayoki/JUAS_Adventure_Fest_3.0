@@ -135,7 +135,10 @@ const SubmitControl = React.memo(({ loading, payableFee }) => {
 const PAYMENT_INFO = {
   bkash: '01705714078',
   nagad: '01348062433',
-  bank: 'Dutch-Bangla Bank PLC (DBBL), A/C Name: JU Adventure Society, A/C: 115.120.0045678, Savar Branch',
+  bankName: 'Agrani Bank PLC',
+  bankAccountName: 'JU Adventure Society',
+  bankAccountNo: '0200023212068',
+  bankPhone: '01813142266',
 };
 
 export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = '10k Run' }) => {
@@ -815,6 +818,63 @@ export const IndividualRegistrationModal = ({ isOpen, onClose, initialSegment = 
                     >
                       {copiedNumber === 'nagad' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
                     </button>
+                  </div>
+                </div>
+
+                {/* Bank Account & Payment Phone / Bangla QR */}
+                <div className="p-3 rounded-xl bg-[#0B0F19] border border-[#2A3655] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+                  <div className="space-y-1.5 flex-1">
+                    <span className="text-[10px] text-[#00E5FF] font-bold block uppercase">
+                      Bank Payment ({PAYMENT_INFO.bankName})
+                    </span>
+                    <div className="text-[11px] text-slate-300">
+                      A/C Name: <strong className="text-white">{PAYMENT_INFO.bankAccountName}</strong>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 bg-[#121829] px-2.5 py-1.5 rounded-lg border border-[#2A3655]/70">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">Account No</span>
+                        <span className="font-bold text-white text-xs sm:text-sm">{PAYMENT_INFO.bankAccountNo}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(PAYMENT_INFO.bankAccountNo, 'bankAc')}
+                        className="p-1.5 rounded-lg bg-[#182035] hover:bg-[#202945] text-slate-300"
+                        title="Copy Account No"
+                      >
+                        {copiedNumber === 'bankAc' ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 bg-[#121829] px-2.5 py-1.5 rounded-lg border border-[#2A3655]/70">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">Phone Number</span>
+                        <span className="font-bold text-white text-xs sm:text-sm">{PAYMENT_INFO.bankPhone}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(PAYMENT_INFO.bankPhone, 'bankPhone')}
+                        className="p-1.5 rounded-lg bg-[#182035] hover:bg-[#202945] text-slate-300"
+                        title="Copy Phone Number"
+                      >
+                        {copiedNumber === 'bankPhone' ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 flex flex-col items-center">
+                    <a
+                      href="/qr.jpeg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open Bangla QR Payment"
+                      className="block rounded-xl overflow-hidden border border-[#2A3655] hover:border-[#00E5FF] transition-colors bg-white p-1"
+                    >
+                      <img
+                        src="/qr.jpeg"
+                        alt="Agrani Smartpay Bangla QR - JU Adventure Society"
+                        className="w-24 h-32 object-cover rounded-lg"
+                      />
+                    </a>
+                    <span className="text-[9px] text-slate-400 mt-1">Click to enlarge QR</span>
                   </div>
                 </div>
 

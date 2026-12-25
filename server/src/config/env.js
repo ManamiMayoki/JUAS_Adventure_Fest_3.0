@@ -43,7 +43,7 @@ module.exports = {
   // Official Payment Numbers
   bkashNumber: process.env.BKASH_NUMBER || '01705714078',
   nagadNumber: process.env.NAGAD_NUMBER || '01348062433',
-  bankDetails: process.env.BANK_DETAILS || 'Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Branch: Savar Branch',
+  bankDetails: process.env.BANK_DETAILS || 'Agrani Bank PLC, A/C Name: JU Adventure Society, A/C No: 0200023212068, Number: 01813142266',
 
   // Auth & Admin Security Configuration (Must be supplied via environment variables)
   jwtSecret: cleanEnvString(process.env.JWT_SECRET, ''),

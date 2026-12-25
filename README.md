@@ -41,7 +41,7 @@ All registrations save directly to **MongoDB** with zero Google Forms, display t
 
 - **bKash (Send Money):** `01705714078`
 - **Nagad (Send Money):** `01348062433`
-- **Bank:** Dutch-Bangla Bank PLC (DBBL), A/C Name: Jahangirnagar University Adventure Society, A/C No: 115.120.0045678, Savar Branch
+- **Bank:** Agrani Bank PLC, A/C Name: JU Adventure Society, A/C No: `0200023212068`, Number: `01813142266`
 
 ---
 

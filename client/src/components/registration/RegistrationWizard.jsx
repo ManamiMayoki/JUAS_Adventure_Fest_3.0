@@ -45,10 +45,10 @@ export const RegistrationWizard = () => {
     bkash: '01705714078',
     nagad: '01348062433',
     bank: {
-      bankName: 'Dutch-Bangla Bank PLC (DBBL)',
-      accountName: 'Jahangirnagar University Adventure Society',
-      accountNumber: '115.120.0045678',
-      branch: 'Savar Branch / JU Campus',
+      bankName: 'Agrani Bank PLC',
+      accountName: 'JU Adventure Society',
+      accountNumber: '0200023212068',
+      phone: '01813142266',
     },
   };
 
@@ -718,7 +718,7 @@ export const RegistrationWizard = () => {
                   <div className="text-[10px] text-[#00E5FF] font-bold uppercase mb-1">ব্যাংক অ্যাকাউন্ট (Bank Deposit / Transfer):</div>
                   <div><strong>Bank:</strong> {PAYMENT_INFO.bank.bankName}</div>
                   <div><strong>A/C Name:</strong> {PAYMENT_INFO.bank.accountName}</div>
-                  <div><strong>A/C No:</strong> {PAYMENT_INFO.bank.accountNumber} | <strong>Branch:</strong> {PAYMENT_INFO.bank.branch}</div>
+                  <div><strong>A/C No:</strong> {PAYMENT_INFO.bank.accountNumber} | <strong>Phone:</strong> {PAYMENT_INFO.bank.phone}</div>
                 </div>
               </div>
 
